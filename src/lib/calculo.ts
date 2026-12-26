@@ -53,6 +53,8 @@ export type Item = {
   conferido: boolean;
   insumos: InsumoCopia[];
   equipe: EquipeCopia[];
+  /** Gente escolhida só para este orçamento. Ausente: vale a equipe do cadastro. */
+  equipeAjustada?: EquipeCopia[];
   base: Base;
   fator: number;
   quantidadeDigitada: number;
@@ -158,6 +160,15 @@ export function medir(m: Medidas): Totais {
   return t;
 }
 
+const contar = (e: EquipeCopia[]) => e.reduce((s, x) => s + x.pessoas, 0);
+export const equipeDe = (i: Item) => (i.equipeAjustada ?? i.equipe).filter((e) => e.pessoas > 0);
+const custoDia = (e: EquipeCopia[]) => e.reduce((t, x) => t + x.pessoas * x.diaria, 0);
+/** Dias que a equipe nova leva para o mesmo trabalho. Conta pelo custo e arredonda para cima: mexer na gente nunca baixa o preço. */
+export function diasComEquipe(dias: number, antes: EquipeCopia[], agora: EquipeCopia[]) {
+  const a = custoDia(antes), b = custoDia(agora);
+  return a && b ? paraCima((dias * a) / b) : dias;
+}
+
 export function calcularItem(item: Item, totais: Totais): ItemCalculado {
   const quantidadeCalculada = limpo(
     item.base === "digitada" ? item.quantidadeDigitada
@@ -165,9 +176,10 @@ export function calcularItem(item: Item, totais: Totais): ItemCalculado {
     : totais[item.base] * item.fator,
   );
   const quantidade = item.ajusteQuantidade ?? quantidadeCalculada;
-  const diasCalculados = item.rendimento > 0 ? paraCima(quantidade / item.rendimento) : 0;
+  const equipe = equipeDe(item);
+  const diasCalculados = diasComEquipe(item.rendimento > 0 ? paraCima(quantidade / item.rendimento) : 0, item.equipe, equipe);
   const dias = item.ajusteDias ?? diasCalculados;
-  const equipeDia = item.equipe.reduce((s, e) => s + e.pessoas * e.diaria, 0);
+  const equipeDia = custoDia(equipe);
   const valorCalculado = Math.round(dias * equipeDia);
   return {
     id: item.id,
@@ -221,8 +233,9 @@ function calcularEtapa(etapa: Etapa, totais: Totais, margem: number): EtapaCalcu
   let pessoas = 0;
   etapa.itens.forEach((item, n) => {
     if (itens[n].dias === 0) return;
-    pessoas = Math.max(pessoas, item.equipe.reduce((s, e) => s + e.pessoas, 0));
-    for (const e of item.equipe) equipe.set(e.nome, Math.max(equipe.get(e.nome) ?? 0, e.pessoas));
+    const gente = equipeDe(item);
+    pessoas = Math.max(pessoas, contar(gente));
+    for (const e of gente) equipe.set(e.nome, Math.max(equipe.get(e.nome) ?? 0, e.pessoas));
   });
 
   const maoDeObra = itens.reduce((s, i) => s + i.valor, 0);
@@ -318,7 +331,7 @@ export function abrirConta(dados: Dados, r: Resultado): Conta {
   const equipe = new Map<string, Conta["equipe"][number]>();
   dados.etapas.forEach((e, n) => e.itens.forEach((i, k) => {
     const { dias } = r.etapas[n].itens[k];
-    if (dias) for (const f of i.equipe) {
+    if (dias) for (const f of equipeDe(i)) {
       const chave = `${f.nome}|${f.diaria}`;
       const x = equipe.get(chave) ?? { nome: f.nome, diarias: 0, diaria: f.diaria, total: 0 };
       x.diarias += dias * f.pessoas;
@@ -337,7 +350,7 @@ export type GrupoEquipe = { nome: string; quando?: string; servicos: { nome: str
 export const planoEquipe = (dados: Dados, r: Resultado): GrupoEquipe[] =>
   dados.etapas.flatMap((e, n) => (temTrabalho(r.etapas[n]) ? [{
     nome: e.nome,
-    servicos: e.itens.flatMap((i, k) => (r.etapas[n].itens[k].dias > 0 ? [{ nome: i.nome, dias: r.etapas[n].itens[k].dias, pessoas: i.equipe }] : [])),
+    servicos: e.itens.flatMap((i, k) => (r.etapas[n].itens[k].dias > 0 ? [{ nome: i.nome, dias: r.etapas[n].itens[k].dias, pessoas: equipeDe(i) }] : [])),
   }] : []));
 
 /** Porcentagem que dá o lucro pedido. Etapa com preço digitado à mão não muda. */

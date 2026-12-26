@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcular, dividirParcelas, medirAmbiente, somarPrazo, type Ambiente, type Dados, type Etapa, type Item, abrirConta, margemParaLucro } from "../src/lib/calculo.ts";
+import { calcular, calcularItem, dividirParcelas, medirAmbiente, somarPrazo, type Ambiente, type Dados, type Etapa, type Item, abrirConta, margemParaLucro } from "../src/lib/calculo.ts";
 
 const bloco = { insumoId: 1, nome: "Bloco", unidade: "un", embalagemNome: "un", embalagemQtd: 1, perda: 5, preco: 300, consumo: 12.5 };
 const cimento = { insumoId: 2, nome: "Cimento", unidade: "kg", embalagemNome: "saco", embalagemQtd: 50, perda: 0, preco: null, consumo: 0.25 };
@@ -119,4 +119,22 @@ test("a conta separa o que é da equipe do que é lucro", () => {
   const preso: Dados = { ...dados, etapas: [etapa("a", 5, 400000), etapa("b", 10)] };
   const p = calcular(preso, margemParaLucro(preso, calcular(preso, 0, 0), 200000), 0);
   assert.ok(Math.abs(abrirConta(preso, p).lucro - 200000) <= 2);
+});
+
+test("mudar a gente no orçamento muda o prazo e nunca baixa o preço", () => {
+  const f = (nome: string, pessoas: number, diaria: number) => ({ funcaoId: diaria, nome, pessoas, diaria });
+  const base = {
+    id: "x", servicoId: 1, nome: "Reboco", unidade: "m²", rendimento: 20, conferido: true, insumos: [], equipe: [f("Pedreiro", 2, 25000), f("Servente", 2, 15000)],
+    base: "digitada" as const, fator: 1, quantidadeDigitada: 100, ajusteQuantidade: null, ajusteDias: null, ajusteValor: null,
+  };
+  const zero = { piso: 0, parede: 0, revestimento: 0, perimetro: 0 };
+  const c = (extra: Partial<Item>) => { const r = calcularItem({ ...base, ...extra }, zero); return [r.dias, r.valor]; };
+  assert.deepEqual(c({}), [5, 400000]);
+  assert.deepEqual(c({ equipeAjustada: [f("Pedreiro", 1, 25000), f("Servente", 1, 15000)] }), [10, 400000]); // metade da gente, dobro do prazo
+  assert.deepEqual(c({ equipeAjustada: [f("Pedreiro", 1, 25000), f("Servente", 2, 15000)] }), [8, 440000]);
+  for (let q = 1; q <= 200; q += 7) for (let p = 0; p <= 5; p++) for (let s = p ? 0 : 1; s <= 5; s++) {
+    const antes = c({ quantidadeDigitada: q }), agora = c({ quantidadeDigitada: q, equipeAjustada: [f("Pedreiro", p, 25000), f("Servente", s, 15000)] });
+    assert.ok(agora[1] >= antes[1], `${q} m², ${p} + ${s}`);
+    if (p <= 2 && s <= 2) assert.ok(agora[0] >= antes[0]);
+  }
 });

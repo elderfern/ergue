@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Resposta } from "@/lib/acao";
-import { lerNumero } from "@/lib/formato";
+import { lerNumero, numero, reais } from "@/lib/formato";
 
 export function Campo({ rotulo, dica, children }: { rotulo: string; dica?: ReactNode; children: ReactNode }) {
   return <label className="campo"><span>{rotulo}</span>{children}{dica && <small>{dica}</small>}</label>;
@@ -31,6 +31,19 @@ export function Numero({ valor, mudar, dinheiro = false, inteiro = false, sufixo
     />
   );
   return sufixo ? <span className="sufixo">{campo}<span>{sufixo}</span></span> : campo;
+}
+
+/** Campo calculado que aceita correção à mão e sabe voltar. */
+export function Ajuste({ calculado, ajuste, mudar, dinheiro, inteiro, rotulo, sufixo }: {
+  calculado: number; ajuste: number | null; mudar: (v: number | null) => void; dinheiro?: boolean; inteiro?: boolean; rotulo: string; sufixo?: string;
+}) {
+  const ajustado = ajuste !== null;
+  return (
+    <div className={ajustado ? "ajustado" : ""}>
+      <Numero vazio valor={ajuste ?? calculado} dinheiro={dinheiro} inteiro={inteiro} rotulo={rotulo} sufixo={sufixo} mudar={(v) => mudar(v === calculado ? null : v)} />
+      {ajustado && <button className="link voltar" onClick={() => mudar(null)}>Voltar para {dinheiro ? reais(calculado) : numero(calculado)}</button>}
+    </div>
+  );
 }
 
 export function Marcar({ valor, mudar, children }: { valor: boolean; mudar: (v: boolean) => void; children: ReactNode }) {

@@ -3,15 +3,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { salvarObra } from "@/app/acoes/obras";
 import { enviarOrcamento, excluirRascunho, salvarRascunho } from "@/app/acoes/orcamentos";
-import { calcular, medirAmbiente, planoEquipe, type Ambiente, type Base, type Dados, type Etapa, type Item, type Resultado } from "@/lib/calculo";
+import { calcular, medirAmbiente, equipeDe, type Ambiente, type Base, type Dados, type Etapa, type Item, type Resultado } from "@/lib/calculo";
 import type { Cliente, Modelo, Obra, Orcamento } from "@/lib/consultas";
 import { copiarServico, novaEtapa, novoItem, type Cadastros } from "@/lib/copia";
 import { barrasNoVao, type Peca } from "@/lib/corte";
 import type { Rascunho } from "@/lib/esquemas";
 import { dias, numero, pessoas, reais } from "@/lib/formato";
-import { Equipe } from "./equipe";
+import { EquipeEditor } from "./equipe";
 import { Lucro } from "./lucro";
-import { abrirWhatsapp, Arquivo, Campo, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
+import { Ajuste, abrirWhatsapp, Arquivo, Campo, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
 
 export const BASES: Record<Base, string> = {
   piso: "área do piso", parede: "parede a levantar", revestimento: "face interna das paredes", perimetro: "perímetro", digitada: "digitar", pecas: "peças (serralheria)",
@@ -74,7 +74,9 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
   function atualizarDoCadastro() {
     mudarDados({ etapas: d.dados.etapas.map((e) => ({ ...e, itens: e.itens.map((i) => {
       const s = cadastros.servicos.find((x) => x.id === i.servicoId);
-      return s ? { ...i, ...copiarServico(s, cadastros) } : i;
+      if (!s) return i;
+      const equipeAjustada = i.equipeAjustada?.map((q) => { const f = cadastros.funcoes.find((x) => x.id === q.funcaoId); return f ? { ...q, nome: f.nome, diaria: f.diaria } : q; });
+      return { ...i, ...copiarServico(s, cadastros), equipeAjustada };
     }) })) });
   }
 
@@ -106,6 +108,7 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
           {zerados.length > 0 && <div className="aviso"><b>Sem quantidade:</b> {zerados.join(", ")}. Eles ficam fora do orçamento.</div>}
           {semPecas.length > 0 && <div className="aviso"><b>Faltam peças:</b> {semPecas.join(", ")}. Em “Medida usada”, escolha “peças (serralheria)”, senão as barras e ferragens ficam fora da lista de insumos.</div>}
           <Lucro dados={d.dados} r={r} margem={d.margem} mudar={(margem) => setD((x) => ({ ...x, margem }))} />
+          <EquipeEditor dados={d.dados} r={r} funcoes={cadastros.funcoes} mudar={(etapaId, itemId, p) => setD((x) => ({ ...x, dados: { ...x.dados, etapas: x.dados.etapas.map((e) => (e.id === etapaId ? { ...e, itens: trocar(e.itens, itemId, p) } : e)) } }))} />
           {d.dados.etapas.map((e, n) => (
             <EtapaEditor key={e.id} etapa={e} r={r.etapas[n]} n={n} total={d.dados.etapas.length} cadastros={cadastros}
               mudar={(p) => mudarEtapa(e.id, p)}
@@ -119,7 +122,6 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
             </select></div>
             <button className="botao" onClick={atualizarDoCadastro}>Atualizar com o cadastro</button>
           </div>
-          <Equipe grupos={planoEquipe(d.dados, r)} />
           <div className="duas">
             <section className="painel"><h2>Condições</h2>
               <div className="form">
@@ -293,19 +295,6 @@ function Pecas({ item, etapa, mudar }: { item: Item; etapa: string; mudar: (p: P
   );
 }
 
-/** Campo calculado que aceita correção à mão e sabe voltar. */
-function Ajuste({ calculado, ajuste, mudar, dinheiro, inteiro, rotulo, sufixo }: {
-  calculado: number; ajuste: number | null; mudar: (v: number | null) => void; dinheiro?: boolean; inteiro?: boolean; rotulo: string; sufixo?: string;
-}) {
-  const ajustado = ajuste !== null;
-  return (
-    <div className={ajustado ? "ajustado" : ""}>
-      <Numero vazio valor={ajuste ?? calculado} dinheiro={dinheiro} inteiro={inteiro} rotulo={rotulo} sufixo={sufixo} mudar={(v) => mudar(v === calculado ? null : v)} />
-      {ajustado && <button className="link voltar" onClick={() => mudar(null)}>Voltar para {dinheiro ? reais(calculado) : numero(calculado)}</button>}
-    </div>
-  );
-}
-
 function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }: {
   etapa: Etapa; r: Resultado["etapas"][number]; n: number; total: number; cadastros: Cadastros;
   mudar: (p: Partial<Etapa>) => void; mover: (para: number) => void; excluir: () => void;
@@ -328,7 +317,7 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
           const c = r.itens[k];
           return (
             <tr key={i.id}>
-              <td><b>{i.nome}</b>{!i.conferido && <><br /><span className="etiqueta laranja">números de exemplo</span></>}<div className="fraco">{numero(i.rendimento)} {i.unidade} por dia</div></td>
+              <td><b>{i.nome}</b>{!i.conferido && <><br /><span className="etiqueta laranja">números de exemplo</span></>}<div className="fraco">{i.equipeAjustada ? "equipe mudada neste orçamento" : `${numero(i.rendimento)} ${i.unidade} por dia`}</div></td>
               <td>
                 <select aria-label="Medida usada" value={i.base} onChange={(x) => item(i.id, { base: x.target.value as Base, ajusteQuantidade: null })}>{Object.entries(BASES).map(([b, t]) => <option key={b} value={b}>{t}</option>)}</select>
                 {i.base === "pecas" && <span className="fraco">Peças lançadas em Medidas: {(i.pecas ?? []).reduce((s, p) => s + p.quantidade, 0)}</span>}
@@ -338,7 +327,7 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
                 ? <Numero valor={i.quantidadeDigitada} mudar={(v) => item(i.id, { quantidadeDigitada: v ?? 0, ajusteQuantidade: null })} sufixo={i.unidade} rotulo={`Quantidade de ${i.nome}`} />
                 : <Ajuste calculado={c.quantidadeCalculada} ajuste={i.ajusteQuantidade} mudar={(v) => item(i.id, { ajusteQuantidade: v })} sufixo={i.unidade} rotulo={`Quantidade de ${i.nome}`} />}</td>
               <td><Ajuste inteiro calculado={c.diasCalculados} ajuste={i.ajusteDias} mudar={(v) => item(i.id, { ajusteDias: v })} rotulo={`Dias de ${i.nome}`} /></td>
-              <td>{i.equipe.map((q) => <div key={q.funcaoId}>{q.pessoas} {q.nome} <span className="fraco">× {reais(q.diaria)}</span></div>)}<b>{reais(c.equipeDia)}</b></td>
+              <td>{equipeDe(i).map((q) => <div key={q.funcaoId}>{q.pessoas} {q.nome} <span className="fraco">× {reais(q.diaria)}</span></div>)}<b>{reais(c.equipeDia)}</b></td>
               <td><Ajuste dinheiro calculado={c.valorCalculado} ajuste={i.ajusteValor} mudar={(v) => item(i.id, { ajusteValor: v })} rotulo={`Você paga por ${i.nome}`} />{c.dias > 0 && i.ajusteValor === null && <span className="fraco" style={{ whiteSpace: "normal" }}>{dias(c.dias)} × {reais(c.equipeDia)}</span>}</td>
               <td><button className="link perigo" onClick={() => mudar({ itens: e.itens.filter((x) => x.id !== i.id) })}>Tirar</button></td>
             </tr>

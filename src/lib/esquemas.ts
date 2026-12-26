@@ -71,6 +71,7 @@ export const dadosZ = z.object({
         insumoId: id, nome: texto, unidade: texto, embalagemNome: texto, embalagemQtd: z.number().positive(), perda: pct, preco: opcional(centavos), consumo: medida, por: por.optional(),
       })),
       equipe: z.array(z.object({ funcaoId: id, nome: texto, pessoas: inteiro, diaria: centavos })),
+      equipeAjustada: z.array(z.object({ funcaoId: id, nome: texto, pessoas: inteiro.max(100, "Confira a quantidade de pessoas."), diaria: centavos })).max(50).optional(),
       base, fator: medida, quantidadeDigitada: medida,
       pecas: z.array(z.object({ id: z.string(), nome: texto, largura: medida.max(100, "Confira as medidas das peças: passam de 100 m."), altura: medida.max(100, "Confira as medidas das peças: passam de 100 m."), quantidade: inteiro.max(1000, "Confira a quantidade de peças.") })).max(200).optional(),
       ajusteQuantidade: opcional(medida), ajusteDias: opcional(inteiro), ajusteValor: opcional(centavos),

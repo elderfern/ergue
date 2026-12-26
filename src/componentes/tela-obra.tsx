@@ -4,16 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { anexarFoto, cobrar, concluirEtapa, darBaixa, desfazerEtapa, iniciarEtapa, mudarInicio, registrarAtraso, salvarObra, tirarBaixa, tirarFoto } from "@/app/acoes/obras";
 import { criarAditivo } from "@/app/acoes/orcamentos";
+import type { GrupoEquipe } from "@/lib/calculo";
 import type { EtapaObra, ObraCompleta, Parcela } from "@/lib/consultas";
 import { diferenca } from "@/lib/cronograma";
 import { data, dias, pessoas, reais } from "@/lib/formato";
 import { abrirWhatsapp, Arquivo, Campo, IMAGEM, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
+import { Equipe } from "./equipe";
 import { LinhaDocumento } from "./orcamento-fechado";
 import { Status } from "./status";
 
 type J = { t: "iniciar" | "concluir" | "atraso"; e: EtapaObra } | { t: "cobrar" | "baixa"; p: Parcela } | { t: "inicio" | "editar" };
 
-export function TelaObra({ o, hoje }: { o: ObraCompleta; hoje: string }) {
+export function TelaObra({ o, hoje, equipe }: { o: ObraCompleta; hoje: string; equipe: GrupoEquipe[] }) {
   const router = useRouter();
   const { ocupado, aviso, rodar } = usarAcao();
   const [j, setJ] = useState<J | null>(null);
@@ -58,6 +60,8 @@ export function TelaObra({ o, hoje }: { o: ObraCompleta; hoje: string }) {
           </tbody>
         </table></div>
       </section>
+
+      <Equipe grupos={equipe} />
 
       <section className="painel"><h2>Cronograma</h2><Gantt etapas={etapas} fim={o.fim} hoje={hoje} /></section>
 

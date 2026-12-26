@@ -121,3 +121,4 @@ dialog { border: 0; border-radius: 5px; padding: 1.6rem; width: min(54rem, 94vw)
 .conta .sobra { background: #dcefe2; color: #14532d; } .conta .falta { background: #fbe3e1; color: var(--vermelho); }
 @media (max-width: 52rem) { .conta { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
 @media (min-width: 52.01rem) and (max-width: 90rem) { .etapa td, .etapa th { padding-left: .4rem; padding-right: .4rem; } }
+.equipe { margin-top: .6rem; } .equipe td { vertical-align: top; } .equipe td:first-child { width: 42%; } .equipe td > div + div:not(.fraco) { margin-top: .5rem; }

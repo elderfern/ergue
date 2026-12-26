@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lerDocumento, lerNumero, lerTelefone, documento } from "../src/lib/formato.ts";
+import { gente, lerDocumento, lerNumero, lerTelefone, documento } from "../src/lib/formato.ts";
 
 test("números como se escreve aqui", () => {
   assert.equal(lerNumero("1.250,50", true), 1250.5);
@@ -25,4 +25,9 @@ test("CPF e CNPJ, inclusive com letras", () => {
   assert.equal(lerDocumento("11.222.333/0001-81"), "11222333000181");
   assert.equal(lerDocumento("12.ABC.345/01DE-35"), "12ABC34501DE35");
   assert.equal(documento("11222333000181"), "11.222.333/0001-81");
+});
+
+test("plural das funções", () => {
+  assert.deepEqual([gente(1, "Pedreiro"), gente(2, "Pedreiro"), gente(2, "Pintor"), gente(3, "Eletricista"), gente(2, "Mestre de obras")],
+    ["1 Pedreiro", "2 Pedreiros", "2 Pintores", "3 Eletricistas", "2 × Mestre de obras"]);
 });

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { aprovar, duplicar, enviarDocumento, novaVersao, recusar } from "@/app/acoes/orcamentos";
-import { calcular, temTrabalho } from "@/lib/calculo";
+import { calcular, planoEquipe, temTrabalho } from "@/lib/calculo";
 import type { Cliente, Obra, Orcamento, Versao } from "@/lib/consultas";
-import { data, dias, numero, pessoas, reais } from "@/lib/formato";
+import { data, dias, numero, reais } from "@/lib/formato";
 import { abrirWhatsapp, Campo, Janela, usarAcao } from "./base";
 import { TabelaParcelas } from "./editor";
+import { Equipe } from "./equipe";
 import { Lucro } from "./lucro";
 import { Status } from "./status";
 
@@ -51,13 +52,14 @@ export function OrcamentoFechado({ orcamento: o, obra, cliente, versoes, cliente
       <Lucro dados={o.dados} r={r} margem={o.margem} />
       <section className="painel"><h2>Etapas</h2>
         <div className="rolar"><table>
-          <thead><tr><th>Etapa</th><th>Serviços</th><th className="num">Dias</th><th className="num">Equipe</th><th className="num">Valor</th></tr></thead>
+          <thead><tr><th>Etapa</th><th>Serviços</th><th className="num">Dias</th><th className="num">Valor</th></tr></thead>
           <tbody>{r.etapas.map((e, n) => temTrabalho(e) && (
             <tr key={e.id}><td><b>{e.nome}</b></td><td>{o.dados.etapas[n].itens.map((i, k) => e.itens[k].quantidade > 0 && <div key={i.id}>{i.nome}, {numero(e.itens[k].quantidade)} {i.unidade}</div>)}</td>
-              <td className="num">{e.dias}{e.espera > 0 && <div className="fraco">+ {e.espera} de espera</div>}</td><td className="num">{pessoas(e.pessoas)}</td><td className="num">{reais(e.valor)}</td></tr>))}
+              <td className="num">{e.dias}{e.espera > 0 && <div className="fraco">+ {e.espera} de espera</div>}</td><td className="num">{reais(e.valor)}</td></tr>))}
           </tbody>
         </table></div>
       </section>
+      <Equipe grupos={planoEquipe(o.dados, r)} />
       <div className="duas">
         <section className="painel"><h2>Parcelas</h2><TabelaParcelas r={r} /></section>
         <section className="painel"><h2>Documentos</h2><table><tbody>

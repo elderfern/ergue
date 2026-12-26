@@ -8,7 +8,7 @@ import { planejar } from "./corte.ts";
 import { diferenca, hoje } from "./cronograma.ts";
 import { q } from "./db.ts";
 import { ErroUso } from "./erro.ts";
-import { data, dias, documento, numero, pessoas, reais, telefone } from "./formato.ts";
+import { data, dias, documento, numero, reais, telefone } from "./formato.ts";
 
 export type Tipo = "orcamento" | "insumos" | "contrato" | "cronograma" | "aditivo" | "fotos" | "corte";
 export const TITULOS: Record<Tipo, string> = {
@@ -246,14 +246,15 @@ function htmlAditivo(c: Ctx) {
     ${c.orcamento.observacoes ? `<p>${linhas(c.orcamento.observacoes)}</p>` : ""}${assinaturas(c)}`;
 }
 
+// Vai para o cliente: não mostra quantas pessoas trabalham em cada etapa.
 async function htmlCronograma(c: Ctx) {
   const o = (await lerObra(c.obra.id))!;
   const inicio = o.etapas.reduce((m, e) => (e.inicio < m ? e.inicio : m), o.etapas[0].inicio);
   const total = diferenca(inicio, o.fim) + 1;
   return `<h1>Cronograma da obra</h1>${partes(c)}
     <p>De <b>${data(inicio)}</b> a <b>${data(o.fim)}</b>. Datas calculadas em ${data(hoje())}, sem contar domingos${calendario(c.empresa).sabado ? "" : ", sábados"} e feriados.</p>
-    <table><thead><tr><th>Etapa</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Dias</th><th class="n">Equipe</th><th style="width:58mm">${data(inicio).slice(0, 5)} <span style="float:right">${data(o.fim).slice(0, 5)}</span></th></tr></thead>
-    ${o.etapas.map((e) => `<tr><td>${esc(e.nome)}${e.concluida_em ? ' <span class="fraco">(concluída)</span>' : ""}${e.espera ? `<br><span class="fraco">+ ${dias(e.espera)} de espera</span>` : ""}</td><td class="n">${data(e.inicio)}</td><td class="n">${data(e.fim)}</td><td class="n">${numero(e.dias + e.atraso)}</td><td class="n">${pessoas(e.pessoas)}</td>
+    <table><thead><tr><th>Etapa</th><th class="n">Início</th><th class="n">Fim</th><th class="n">Dias</th><th style="width:58mm">${data(inicio).slice(0, 5)} <span style="float:right">${data(o.fim).slice(0, 5)}</span></th></tr></thead>
+    ${o.etapas.map((e) => `<tr><td>${esc(e.nome)}${e.concluida_em ? ' <span class="fraco">(concluída)</span>' : ""}${e.espera ? `<br><span class="fraco">+ ${dias(e.espera)} de espera</span>` : ""}</td><td class="n">${data(e.inicio)}</td><td class="n">${data(e.fim)}</td><td class="n">${numero(e.dias + e.atraso)}</td>
       <td><div class="barra"><i class="${e.concluida_em ? "feita" : ""}" style="left:${(diferenca(inicio, e.inicio) / total) * 100}%;width:${((diferenca(e.inicio, e.fim) + 1) / total) * 100}%"></i></div></td></tr>`).join("")}</table>`;
 }
 

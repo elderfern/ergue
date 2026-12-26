@@ -6,6 +6,9 @@ export const numero = (n: number, casas = 2) => n.toLocaleString("pt-BR", { maxi
 export const data = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "–");
 
 export const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`;
+/** "1 Pedreiro", "2 Pedreiros", "2 Pintores"; nome composto fica "2 × Mestre de obras". */
+export const gente = (n: number, nome: string) =>
+  n === 1 ? `1 ${nome}` : /^\S*r$/i.test(nome) ? `${n} ${nome}es` : /^\S*[aeio]$/i.test(nome) ? `${n} ${nome}s` : `${n} × ${nome}`;
 export const pessoas = (n: number) => `${n} ${n === 1 ? "pessoa" : "pessoas"}`;
 
 /** Aceita "1.250,50" e "3.5". Com `dinheiro`, "1.250" é mil duzentos e cinquenta. */

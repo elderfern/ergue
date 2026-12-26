@@ -331,6 +331,15 @@ export function abrirConta(dados: Dados, r: Resultado): Conta {
   return { equipe: linhas, ajustes: custo - linhas.reduce((s, x) => s + x.total, 0), custo, lucro: r.valor - custo };
 }
 
+export type GrupoEquipe = { nome: string; quando?: string; servicos: { nome: string; dias: number; pessoas: { nome: string; pessoas: number }[] }[] };
+
+/** Quem vai em cada etapa, serviço por serviço, na ordem das etapas com trabalho. Só para uso interno. */
+export const planoEquipe = (dados: Dados, r: Resultado): GrupoEquipe[] =>
+  dados.etapas.flatMap((e, n) => (temTrabalho(r.etapas[n]) ? [{
+    nome: e.nome,
+    servicos: e.itens.flatMap((i, k) => (r.etapas[n].itens[k].dias > 0 ? [{ nome: i.nome, dias: r.etapas[n].itens[k].dias, pessoas: i.equipe }] : [])),
+  }] : []));
+
 /** Porcentagem que dá o lucro pedido. Etapa com preço digitado à mão não muda. */
 export function margemParaLucro(dados: Dados, r: Resultado, lucro: number) {
   let livre = 0, preso = 0;

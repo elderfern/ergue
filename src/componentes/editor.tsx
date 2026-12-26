@@ -3,12 +3,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { salvarObra } from "@/app/acoes/obras";
 import { enviarOrcamento, excluirRascunho, salvarRascunho } from "@/app/acoes/orcamentos";
-import { calcular, medirAmbiente, type Ambiente, type Base, type Dados, type Etapa, type Item, type Resultado } from "@/lib/calculo";
+import { calcular, medirAmbiente, planoEquipe, type Ambiente, type Base, type Dados, type Etapa, type Item, type Resultado } from "@/lib/calculo";
 import type { Cliente, Modelo, Obra, Orcamento } from "@/lib/consultas";
 import { copiarServico, novaEtapa, novoItem, type Cadastros } from "@/lib/copia";
 import { barrasNoVao, type Peca } from "@/lib/corte";
 import type { Rascunho } from "@/lib/esquemas";
 import { dias, numero, pessoas, reais } from "@/lib/formato";
+import { Equipe } from "./equipe";
 import { Lucro } from "./lucro";
 import { abrirWhatsapp, Arquivo, Campo, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
 
@@ -118,6 +119,7 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
             </select></div>
             <button className="botao" onClick={atualizarDoCadastro}>Atualizar com o cadastro</button>
           </div>
+          <Equipe grupos={planoEquipe(d.dados, r)} />
           <div className="duas">
             <section className="painel"><h2>Condições</h2>
               <div className="form">

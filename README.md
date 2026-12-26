@@ -2,6 +2,16 @@
 
 Das medidas da planta ao orçamento, lista de insumos, contrato, cronograma e cobrança por etapa. Cobre o MVP do PRD (P0 e P1).
 
+## Testar no seu computador
+
+Instale o [Node.js](https://nodejs.org) (versão 22.18 ou mais nova) e tenha Chrome ou Edge. No Windows, abra `testar.bat`. No Mac ou Linux:
+
+```sh
+npm install && npm run testar
+```
+
+Abra http://localhost:3000 e entre com `teste@ergue.com` e `ergue-teste`. Os dados ficam em `dados-teste/`; apague a pasta para recomeçar do zero.
+
 ## Colocar no ar
 
 Num servidor com Docker e um domínio apontado para ele:

@@ -112,3 +112,6 @@ dialog { border: 0; border-radius: 5px; padding: 1.6rem; width: min(54rem, 94vw)
 @media (max-width: 52rem) { .quadro { background: none; align-content: start; } }
 .peca { display: grid; grid-template-columns: minmax(8rem, 2fr) repeat(3, minmax(4.5rem, 1fr)) auto; gap: .7rem; align-items: end; } .peca .link { padding-bottom: .5rem; }
 @media (max-width: 52rem) { .peca { grid-template-columns: 1fr 1fr; } }
+.numeros strong { white-space: nowrap; }
+@media (min-width: 52.01rem) and (max-width: 90rem) { .numeros strong { font-size: 1.7rem; } }
+@media (max-width: 52rem) { .painel > table td.acoes { white-space: normal; } .painel > table td.acoes .botao { margin: .15rem 0 .15rem .4rem; } }

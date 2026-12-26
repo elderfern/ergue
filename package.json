@@ -10,6 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "demo": "node demo/semente.ts && node demo/montar.mjs",
     "testar": "node scripts/testar.ts",
     "migrar": "node scripts/migrar.ts",
     "senha": "node scripts/senha.ts",
@@ -33,6 +34,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "embedded-postgres": "^19.0.0-beta.20",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   }
 }

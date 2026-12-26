@@ -1,0 +1,1325 @@
+{
+ "modelo_contrato": "# CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE CONSTRUÇÃO\n\n**CONTRATANTE:** {{cliente_nome}}, CPF/CNPJ {{cliente_documento}}, com endereço em {{cliente_endereco}}, WhatsApp {{cliente_whatsapp}}.\n\n**CONTRATADO:** {{empresa_nome}}, CPF/CNPJ {{empresa_documento}}, representado por {{empresa_responsavel}}, com endereço em {{empresa_endereco}}, telefone {{empresa_telefone}}.\n\n## 1. Objeto\nO CONTRATADO executará a mão de obra da obra \"{{obra_nome}}\", em {{obra_endereco}}, conforme o orçamento nº {{orcamento_numero}}, que faz parte deste contrato.\n\n## 2. Escopo\nOs serviços estão divididos nas etapas abaixo. O que não consta nelas não está incluído.\n{{tabela_escopo}}\nNão está incluído: {{nao_incluido}}\n\n## 3. Prazo\nA obra começa em {{data_inicio}} e tem término previsto para {{data_fim}}, conforme o cronograma. Domingos, feriados e os demais dias em que a equipe não trabalha não contam.\n\n## 4. Valor\nO valor total da mão de obra é de {{valor_total}}.\n\n## 5. Pagamento por etapa\nO CONTRATANTE pagará cada parcela em até {{dias_pagamento}} dias corridos depois da conclusão da etapa correspondente, pela chave Pix {{empresa_pix}}. O sinal, quando houver, é pago na assinatura.\n{{tabela_parcelas}}\nO CONTRATADO pode suspender os serviços enquanto houver parcela vencida, e o prazo da obra é prorrogado pelo mesmo período.\n\n## 6. Materiais\nOs materiais são comprados e pagos pelo CONTRATANTE, com base na lista de insumos entregue pelo CONTRATADO, e devem estar na obra antes do início de cada etapa.\n\n## 7. Atrasos e chuva\nO prazo é prorrogado, sem multa, pelos dias em que o trabalho for impedido por chuva, falta de material, falta de acesso à obra, falta de água ou energia, ou decisão do CONTRATANTE.\n\n## 8. Projetos e responsabilidade técnica\nProjetos, cálculo estrutural, responsável técnico, alvarás e licenças são de responsabilidade do CONTRATANTE, salvo acordo por escrito.\n\n## 9. Mudanças\nQualquer mudança no escopo depende de termo aditivo assinado pelas partes, com valor e prazo próprios.\n\n## 10. Garantia\nGarantia dos serviços: {{garantia}}. Ficam preservadas as garantias previstas em lei. Defeitos de materiais fornecidos pelo CONTRATANTE não estão cobertos.\n\n## 11. Rescisão\nQualquer das partes pode encerrar este contrato com aviso por escrito de 15 dias. As etapas concluídas e a parte executada da etapa em andamento devem ser pagas até a data do encerramento, descontado o sinal ainda não compensado.\n\n## 12. Foro\nFica eleito o foro da comarca de {{foro}} para resolver questões deste contrato.\n\n{{assinaturas}}\n",
+ "nao_incluido": "Compra de materiais, projetos, cálculo estrutural, responsável técnico, alvarás, taxas e tudo o que não estiver descrito nas etapas.",
+ "funcoes": [
+  {
+   "id": 1,
+   "nome": "Pedreiro",
+   "diaria": 25000,
+   "conferido": false
+  },
+  {
+   "id": 2,
+   "nome": "Servente",
+   "diaria": 15000,
+   "conferido": false
+  },
+  {
+   "id": 3,
+   "nome": "Armador",
+   "diaria": 25000,
+   "conferido": false
+  },
+  {
+   "id": 4,
+   "nome": "Serralheiro",
+   "diaria": 28000,
+   "conferido": false
+  },
+  {
+   "id": 5,
+   "nome": "Gesseiro",
+   "diaria": 25000,
+   "conferido": false
+  },
+  {
+   "id": 6,
+   "nome": "Pintor",
+   "diaria": 23000,
+   "conferido": false
+  },
+  {
+   "id": 7,
+   "nome": "Eletricista",
+   "diaria": 28000,
+   "conferido": false
+  },
+  {
+   "id": 8,
+   "nome": "Encanador",
+   "diaria": 28000,
+   "conferido": false
+  }
+ ],
+ "insumos": [
+  {
+   "preco": null,
+   "id": 1,
+   "nome": "Cimento",
+   "unidade": "kg",
+   "embalagem_nome": "saco 50 kg",
+   "embalagem_qtd": 50,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 2,
+   "nome": "Areia",
+   "unidade": "m³",
+   "embalagem_nome": "m³",
+   "embalagem_qtd": 0.5,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 3,
+   "nome": "Brita",
+   "unidade": "m³",
+   "embalagem_nome": "m³",
+   "embalagem_qtd": 0.5,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 4,
+   "nome": "Cal",
+   "unidade": "kg",
+   "embalagem_nome": "saco 20 kg",
+   "embalagem_qtd": 20,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 5,
+   "nome": "Concreto usinado",
+   "unidade": "m³",
+   "embalagem_nome": "m³",
+   "embalagem_qtd": 0.5,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 6,
+   "nome": "Malha de aço",
+   "unidade": "m²",
+   "embalagem_nome": "painel 2,45 × 6 m",
+   "embalagem_qtd": 14.7,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 7,
+   "nome": "Lona plástica",
+   "unidade": "m²",
+   "embalagem_nome": "m²",
+   "embalagem_qtd": 1,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 8,
+   "nome": "Bloco",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 9,
+   "nome": "Laje pré-moldada (vigota e enchimento)",
+   "unidade": "m²",
+   "embalagem_nome": "m²",
+   "embalagem_qtd": 1,
+   "perda": 3
+  },
+  {
+   "preco": null,
+   "id": 10,
+   "nome": "Cano de água 25 mm",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 11,
+   "nome": "Cano de esgoto 100 mm",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 12,
+   "nome": "Fio 2,5 mm²",
+   "unidade": "metro",
+   "embalagem_nome": "rolo 100 m",
+   "embalagem_qtd": 100,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 13,
+   "nome": "Eletroduto",
+   "unidade": "metro",
+   "embalagem_nome": "rolo 50 m",
+   "embalagem_qtd": 50,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 14,
+   "nome": "Piso cerâmico",
+   "unidade": "m²",
+   "embalagem_nome": "m²",
+   "embalagem_qtd": 1,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 15,
+   "nome": "Argamassa colante",
+   "unidade": "kg",
+   "embalagem_nome": "saco 20 kg",
+   "embalagem_qtd": 20,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 16,
+   "nome": "Rejunte",
+   "unidade": "kg",
+   "embalagem_nome": "pacote 1 kg",
+   "embalagem_qtd": 1,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 17,
+   "nome": "Massa corrida",
+   "unidade": "kg",
+   "embalagem_nome": "lata 25 kg",
+   "embalagem_qtd": 25,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 18,
+   "nome": "Tinta acrílica",
+   "unidade": "litro",
+   "embalagem_nome": "lata 18 L",
+   "embalagem_qtd": 18,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 19,
+   "nome": "Placa de gesso",
+   "unidade": "m²",
+   "embalagem_nome": "m²",
+   "embalagem_qtd": 1,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 20,
+   "nome": "Metalon 50 × 30",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 21,
+   "nome": "Metalon 30 × 20",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 22,
+   "nome": "Trilho para portão",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 23,
+   "nome": "Roldana para portão",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 24,
+   "nome": "Fechadura",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 25,
+   "nome": "Eletrodo",
+   "unidade": "kg",
+   "embalagem_nome": "pacote 1 kg",
+   "embalagem_qtd": 1,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 26,
+   "nome": "Disco de corte",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 27,
+   "nome": "Fundo anticorrosivo",
+   "unidade": "litro",
+   "embalagem_nome": "lata 3,6 L",
+   "embalagem_qtd": 3.6,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 28,
+   "nome": "Esmalte sintético",
+   "unidade": "litro",
+   "embalagem_nome": "lata 3,6 L",
+   "embalagem_qtd": 3.6,
+   "perda": 5
+  },
+  {
+   "preco": null,
+   "id": 29,
+   "nome": "Dobradiça para portão",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 30,
+   "nome": "Metalon 20 × 20",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 31,
+   "nome": "Chapa galvanizada nº 18",
+   "unidade": "m²",
+   "embalagem_nome": "chapa 2 × 1 m",
+   "embalagem_qtd": 2,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 32,
+   "nome": "Barra chata 1 × 1/8",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 33,
+   "nome": "Chumbador",
+   "unidade": "unidade",
+   "embalagem_nome": "unidade",
+   "embalagem_qtd": 1,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 34,
+   "nome": "Tubo redondo 2 pol",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 0
+  },
+  {
+   "preco": null,
+   "id": 35,
+   "nome": "Perfil U enrijecido 100 mm",
+   "unidade": "metro",
+   "embalagem_nome": "barra 6 m",
+   "embalagem_qtd": 6,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 36,
+   "nome": "Telha metálica",
+   "unidade": "m²",
+   "embalagem_nome": "m²",
+   "embalagem_qtd": 1,
+   "perda": 10
+  },
+  {
+   "preco": null,
+   "id": 37,
+   "nome": "Parafuso para telha",
+   "unidade": "unidade",
+   "embalagem_nome": "cento",
+   "embalagem_qtd": 100,
+   "perda": 5
+  }
+ ],
+ "servicos": [
+  {
+   "id": 1,
+   "nome": "Radier",
+   "unidade": "m²",
+   "rendimento": 20,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 5,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 6,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 7,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 3,
+     "consumo": 0.05,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 1,
+     "pessoas": 2
+    },
+    {
+     "id": 3,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 2
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "nome": "Parede de cintamento",
+   "unidade": "m²",
+   "rendimento": 15,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 8,
+     "consumo": 12.5,
+     "por": "quantidade"
+    },
+    {
+     "id": 1,
+     "consumo": 4,
+     "por": "quantidade"
+    },
+    {
+     "id": 2,
+     "consumo": 0.02,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 1,
+     "pessoas": 2
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "nome": "Laje",
+   "unidade": "m²",
+   "rendimento": 15,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 9,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 5,
+     "consumo": 0.05,
+     "por": "quantidade"
+    },
+    {
+     "id": 6,
+     "consumo": 1,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 1,
+     "pessoas": 2
+    },
+    {
+     "id": 2,
+     "pessoas": 2
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "nome": "Hidráulica",
+   "unidade": "m²",
+   "rendimento": 15,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 10,
+     "consumo": 0.6,
+     "por": "quantidade"
+    },
+    {
+     "id": 11,
+     "consumo": 0.3,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 8,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "nome": "Elétrica",
+   "unidade": "m²",
+   "rendimento": 20,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 12,
+     "consumo": 5,
+     "por": "quantidade"
+    },
+    {
+     "id": 13,
+     "consumo": 1.5,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 7,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "nome": "Reboco",
+   "unidade": "m²",
+   "rendimento": 20,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 1,
+     "consumo": 5,
+     "por": "quantidade"
+    },
+    {
+     "id": 4,
+     "consumo": 3,
+     "por": "quantidade"
+    },
+    {
+     "id": 2,
+     "consumo": 0.025,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 1,
+     "pessoas": 2
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "nome": "Piso cerâmico",
+   "unidade": "m²",
+   "rendimento": 12,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 14,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 15,
+     "consumo": 5,
+     "por": "quantidade"
+    },
+    {
+     "id": 16,
+     "consumo": 0.3,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 1,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "nome": "Forro de gesso",
+   "unidade": "m²",
+   "rendimento": 20,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 19,
+     "consumo": 1,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 5,
+     "pessoas": 2
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "nome": "Pintura",
+   "unidade": "m²",
+   "rendimento": 35,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 17,
+     "consumo": 0.7,
+     "por": "quantidade"
+    },
+    {
+     "id": 18,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 6,
+     "pessoas": 2
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "nome": "Demolição",
+   "unidade": "m²",
+   "rendimento": 20,
+   "conferido": false,
+   "insumos": [],
+   "equipe": [
+    {
+     "id": 2,
+     "pessoas": 2
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "nome": "Portão de correr",
+   "unidade": "m²",
+   "rendimento": 3,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 20,
+     "consumo": 1,
+     "por": "contorno"
+    },
+    {
+     "id": 21,
+     "consumo": 12,
+     "por": "vertical"
+    },
+    {
+     "id": 22,
+     "consumo": 2,
+     "por": "largura"
+    },
+    {
+     "id": 23,
+     "consumo": 2,
+     "por": "peca"
+    },
+    {
+     "id": 24,
+     "consumo": 1,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "nome": "Portão de abrir",
+   "unidade": "m²",
+   "rendimento": 3,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 20,
+     "consumo": 1,
+     "por": "contorno"
+    },
+    {
+     "id": 21,
+     "consumo": 12,
+     "por": "vertical"
+    },
+    {
+     "id": 29,
+     "consumo": 3,
+     "por": "peca"
+    },
+    {
+     "id": 24,
+     "consumo": 1,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "nome": "Porta de ferro com chapa",
+   "unidade": "m²",
+   "rendimento": 3,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 20,
+     "consumo": 1,
+     "por": "contorno"
+    },
+    {
+     "id": 30,
+     "consumo": 60,
+     "por": "horizontal"
+    },
+    {
+     "id": 31,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 29,
+     "consumo": 3,
+     "por": "peca"
+    },
+    {
+     "id": 24,
+     "consumo": 1,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "nome": "Grade de janela",
+   "unidade": "m²",
+   "rendimento": 5,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 32,
+     "consumo": 1,
+     "por": "contorno"
+    },
+    {
+     "id": 30,
+     "consumo": 12,
+     "por": "vertical"
+    },
+    {
+     "id": 33,
+     "consumo": 4,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "nome": "Guarda-corpo",
+   "unidade": "metro",
+   "rendimento": 5,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 20,
+     "consumo": 1,
+     "por": "contorno"
+    },
+    {
+     "id": 30,
+     "consumo": 11,
+     "por": "vertical"
+    },
+    {
+     "id": 33,
+     "consumo": 4,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "nome": "Corrimão",
+   "unidade": "metro",
+   "rendimento": 10,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 34,
+     "consumo": 1,
+     "por": "largura"
+    },
+    {
+     "id": 33,
+     "consumo": 4,
+     "por": "peca"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.12,
+     "por": "quantidade"
+    },
+    {
+     "id": 28,
+     "consumo": 0.2,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "nome": "Estrutura metálica de telhado",
+   "unidade": "m²",
+   "rendimento": 15,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 35,
+     "consumo": 1.6,
+     "por": "quantidade"
+    },
+    {
+     "id": 25,
+     "consumo": 0.15,
+     "por": "quantidade"
+    },
+    {
+     "id": 26,
+     "consumo": 0.3,
+     "por": "quantidade"
+    },
+    {
+     "id": 27,
+     "consumo": 0.08,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 2
+    },
+    {
+     "id": 2,
+     "pessoas": 1
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "nome": "Cobertura com telha metálica",
+   "unidade": "m²",
+   "rendimento": 30,
+   "conferido": false,
+   "insumos": [
+    {
+     "id": 36,
+     "consumo": 1,
+     "por": "quantidade"
+    },
+    {
+     "id": 37,
+     "consumo": 5,
+     "por": "quantidade"
+    }
+   ],
+   "equipe": [
+    {
+     "id": 4,
+     "pessoas": 1
+    },
+    {
+     "id": 2,
+     "pessoas": 2
+    }
+   ]
+  }
+ ],
+ "modelos": [
+  {
+   "id": 1,
+   "nome": "Casa pré-moldada",
+   "etapas": [
+    {
+     "nome": "Fundação e radier",
+     "espera": 7,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 1,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Parede de cintamento",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 2,
+       "base": "parede",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Laje",
+     "espera": 14,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 3,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Hidráulica e elétrica",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 4,
+       "base": "piso",
+       "fator": 1
+      },
+      {
+       "servicoId": 5,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Acabamento",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 6,
+       "base": "revestimento",
+       "fator": 1
+      },
+      {
+       "servicoId": 7,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Pintura",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 9,
+       "base": "revestimento",
+       "fator": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "nome": "Reforma",
+   "etapas": [
+    {
+     "nome": "Demolição",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 10,
+       "base": "digitada",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Hidráulica e elétrica",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 4,
+       "base": "piso",
+       "fator": 1
+      },
+      {
+       "servicoId": 5,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Acabamento",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 6,
+       "base": "digitada",
+       "fator": 1
+      },
+      {
+       "servicoId": 7,
+       "base": "piso",
+       "fator": 1
+      },
+      {
+       "servicoId": 8,
+       "base": "piso",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Pintura",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 9,
+       "base": "revestimento",
+       "fator": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "nome": "Serralheria",
+   "etapas": [
+    {
+     "nome": "Portões e portas",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 11,
+       "base": "pecas",
+       "fator": 1
+      },
+      {
+       "servicoId": 12,
+       "base": "pecas",
+       "fator": 1
+      },
+      {
+       "servicoId": 13,
+       "base": "pecas",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Grades e guarda-corpo",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 14,
+       "base": "pecas",
+       "fator": 1
+      },
+      {
+       "servicoId": 15,
+       "base": "pecas",
+       "fator": 1
+      },
+      {
+       "servicoId": 16,
+       "base": "pecas",
+       "fator": 1
+      }
+     ]
+    },
+    {
+     "nome": "Estrutura e cobertura metálica",
+     "espera": 0,
+     "paralela": false,
+     "servicos": [
+      {
+       "servicoId": 17,
+       "base": "digitada",
+       "fator": 1
+      },
+      {
+       "servicoId": 18,
+       "base": "digitada",
+       "fator": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

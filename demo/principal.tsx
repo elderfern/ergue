@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import Cadastros from "../src/app/(sistema)/cadastros/[aba]/page.tsx";
 import Empresa from "../src/app/(sistema)/empresa/page.tsx";
@@ -103,24 +103,60 @@ function Visor({ j, fechar }: { j: Janela; fechar: () => void }) {
         {j.t === "img" && <img src={j.url} alt="" style={{ width: "100%" }} />}
         {j.t === "zap" && <><p className="fraco">No sistema, o WhatsApp abre com esta conversa para {telefone(j.tel)}, e falta só apertar enviar. Toque nos links para ver o que o cliente recebe.</p>
           <div className="zap"><p>{j.texto.split(/(https:\/\/\S+)/).map((x, i) => (i % 2 ? <button key={i} className="link" onClick={() => abrirEndereco(x)}>{x}</button> : x))}</p></div></>}
-        {j.t === "doc" && <><p className="fraco">No sistema, este documento sai em PDF, em folhas A4.</p><Folha html={j.html} /></>}
+        {j.t === "doc" && <>{self === top
+          ? <div><button className="botao forte" onClick={() => imprimir(j.nome, j.html)}>Salvar em PDF ou imprimir</button></div>
+          : <p className="fraco">No sistema, este documento sai em PDF, em folhas A4.</p>}<Folha html={j.html} /></>}
       </div>
     </dialog>
   );
 }
 
+/** Folha A4 na tela grande; no celular, o texto se ajusta à largura. Sem `zoom`, que o Safari trata diferente. */
+const FOLHA_CSS = `
+.corpo{position:relative;background:#fff;text-align:left;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media screen{.corpo{max-width:794px;margin:0 auto;padding:53px 60px}.rascunho{position:absolute;top:300px;overflow:hidden}}
+@media screen and (max-width:860px){
+.corpo{padding:20px 16px;font-size:15px;overflow:hidden;overflow-wrap:anywhere}.rascunho{font-size:64px;top:220px}
+h1{font-size:26px}h2{font-size:20px;margin:26px 0 8px}h3{font-size:17px}.fraco,.contato,.dados b{font-size:13px}
+.topo{gap:12px;margin-bottom:20px}.topo svg{height:36px;flex:none}.dados{gap:14px}
+table,tbody,tr,td{display:block;width:auto}thead{display:none}
+tr{border-bottom:1px solid #d4d7d9;padding:10px 0}td,tr.total td{border:0;padding:2px 0}tr.total td[data-l]{padding-left:112px}
+td.n{text-align:left;white-space:normal}td[data-l]{position:relative;padding-left:112px;min-height:26px}
+td[data-l]::before{content:attr(data-l);position:absolute;left:0;width:104px;color:#565c61;font-weight:400}
+td:first-child{font-weight:600}td:empty{display:none}td .barra{height:14px;margin-top:6px}
+.valor{padding:14px 16px;gap:12px}.valor strong{font-size:26px;white-space:nowrap}
+.assinaturas{grid-template-columns:1fr;gap:56px;margin-top:64px}.fotos{grid-template-columns:1fr}
+}`;
+function encher(el: HTMLElement, html: string) {
+  const raiz = el.shadowRoot ?? el.attachShadow({ mode: "open" });
+  raiz.innerHTML = `<div class="corpo">${html.replace("</style>", FOLHA_CSS + "</style>").replace("body{margin:0;", ".corpo{margin:0;")}</div>`;
+  for (const t of raiz.querySelectorAll("table")) {
+    const titulos = [...t.rows[0].cells].map((c) => c.textContent!.trim());
+    for (const l of [...t.rows].slice(1)) {
+      let n = 0;
+      for (const c of l.cells) {
+        if (n && !c.querySelector(".barra")) c.dataset.l = titulos[n + c.colSpan - 1] ?? "";
+        n += c.colSpan;
+      }
+    }
+  }
+}
 function Folha({ html }: { html: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current!, raiz = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-    raiz.innerHTML = `<div class="corpo">${html.replace("body{margin:0;", ".corpo{position:relative;width:794px;padding:53px 60px;background:#fff;").replace(".rascunho{position:fixed;top:42%", ".rascunho{position:absolute;top:300px")}</div>`;
-    const corpo = raiz.firstElementChild as HTMLElement;
-    const ajustar = () => corpo.style.setProperty("zoom", String(Math.min(1.15, el.clientWidth / 794)));
-    const obs = new ResizeObserver(ajustar);
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [html]);
+  useLayoutEffect(() => { encher(ref.current!, html); }, [html]);
   return <div ref={ref} className="folha" />;
+}
+/** Manda só o documento para a impressora do aparelho, que também salva em PDF. */
+function imprimir(nome: string, html: string) {
+  document.getElementById("papel")?.remove();
+  const el = document.createElement("div");
+  el.id = "papel";
+  document.body.append(el);
+  encher(el, html);
+  const titulo = document.title;
+  document.title = nome;
+  addEventListener("afterprint", () => { document.title = titulo; }, { once: true });
+  window.print();
 }
 
 await abrir();

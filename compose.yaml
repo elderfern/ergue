@@ -1,0 +1,33 @@
+# Sobe tudo num servidor: banco, sistema, HTTPS e backup diário.
+services:
+  banco:
+    image: postgres:17
+    restart: unless-stopped
+    environment: { POSTGRES_USER: ergue, POSTGRES_DB: ergue, POSTGRES_PASSWORD: "${SENHA_BANCO:?defina SENHA_BANCO no .env}" }
+    volumes: ["dados:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "ergue"], interval: 5s, retries: 20 }
+  sistema:
+    build: .
+    restart: unless-stopped
+    init: true
+    depends_on: { banco: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://ergue:${SENHA_BANCO}@banco:5432/ergue
+      APP_URL: https://${DOMINIO:?defina DOMINIO no .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_SENHA: ${ADMIN_SENHA}
+      LINK_DIAS: ${LINK_DIAS:-30}
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMINIO} --to sistema:3000
+    ports: ["80:80", "443:443"]
+    volumes: ["certificados:/data"]
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    depends_on: { banco: { condition: service_healthy } }
+    environment: { DATABASE_URL: "postgres://ergue:${SENHA_BANCO}@banco:5432/ergue", PASTA: /backups }
+    volumes: ["./backups:/backups", "./scripts:/scripts:ro"]
+    entrypoint: ["bash", "-c", "while true; do bash /scripts/backup.sh || echo 'BACKUP FALHOU'; sleep 86400; done"]
+volumes: { dados: {}, certificados: {} }

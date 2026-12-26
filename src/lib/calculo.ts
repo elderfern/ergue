@@ -1,0 +1,304 @@
+// Regras de cálculo do orçamento. Sem banco e sem tela: entra medida, sai número.
+// Dinheiro é sempre inteiro, em centavos.
+
+export type Abertura = {
+  tipo: "porta" | "janela";
+  largura: number;
+  altura: number;
+  quantidade: number;
+  /** Porta entre dois ambientes: já foi lançada no outro lado. */
+  repetida: boolean;
+};
+
+export type Ambiente = {
+  id: string;
+  nome: string;
+  comprimento: number;
+  largura: number;
+  peDireito: number;
+  /** Metros de parede divididos com outro ambiente que já os contou. */
+  compartilhada: number;
+  aberturas: Abertura[];
+};
+
+export type Totais = { piso: number; parede: number; revestimento: number; perimetro: number };
+
+export type Medidas = { modo: "ambientes" | "area"; ambientes: Ambiente[]; direta: Totais };
+
+export type Base = keyof Totais | "digitada";
+
+export type InsumoCopia = {
+  insumoId: number;
+  nome: string;
+  unidade: string;
+  embalagemNome: string;
+  embalagemQtd: number;
+  /** Porcentagem: 5 = 5%. */
+  perda: number;
+  preco: number | null;
+  consumo: number;
+};
+
+export type EquipeCopia = { funcaoId: number; nome: string; pessoas: number; diaria: number };
+
+export type Item = {
+  id: string;
+  servicoId: number;
+  nome: string;
+  unidade: string;
+  rendimento: number;
+  conferido: boolean;
+  insumos: InsumoCopia[];
+  equipe: EquipeCopia[];
+  base: Base;
+  fator: number;
+  quantidadeDigitada: number;
+  ajusteQuantidade: number | null;
+  ajusteDias: number | null;
+  ajusteValor: number | null;
+};
+
+export type Etapa = {
+  id: string;
+  nome: string;
+  espera: number;
+  paralela: boolean;
+  itens: Item[];
+  ajusteDias: number | null;
+  ajusteValor: number | null;
+  /** Embalagens por insumo, quando o Kleber corrige à mão. */
+  ajusteInsumos: Record<string, number>;
+};
+
+export type Dados = { medidas: Medidas; etapas: Etapa[] };
+
+export type ItemCalculado = {
+  id: string;
+  quantidadeCalculada: number;
+  quantidade: number;
+  diasCalculados: number;
+  dias: number;
+  equipeDia: number;
+  valorCalculado: number;
+  valor: number;
+};
+
+export type InsumoCalculado = {
+  insumoId: number;
+  nome: string;
+  unidade: string;
+  embalagemNome: string;
+  embalagemQtd: number;
+  necessario: number;
+  embalagensCalculadas: number;
+  embalagens: number;
+  quantidade: number;
+  custo: number | null;
+};
+
+export type EtapaCalculada = {
+  id: string;
+  nome: string;
+  espera: number;
+  paralela: boolean;
+  itens: ItemCalculado[];
+  insumos: InsumoCalculado[];
+  pessoas: number;
+  equipe: { nome: string; pessoas: number }[];
+  maoDeObra: number;
+  diasCalculados: number;
+  dias: number;
+  valorCalculado: number;
+  valor: number;
+  parcela: number;
+};
+
+export type Resultado = {
+  totais: Totais;
+  etapas: EtapaCalculada[];
+  insumos: InsumoCalculado[];
+  custoInsumos: number;
+  insumosSemPreco: number;
+  valor: number;
+  sinal: number;
+  diasTrabalho: number;
+  diasEspera: number;
+};
+
+/** Tira o ruído do ponto flutuante (120 × 12,5 × 1,05 dá 1575,0000000000002). */
+const limpo = (n: number) => Math.round(n * 1e6) / 1e6;
+const paraCima = (n: number) => Math.ceil(limpo(n));
+
+export function medirAmbiente(a: Ambiente): Totais {
+  const perimetro = 2 * (a.comprimento + a.largura);
+  const area = (x: Abertura) => x.largura * x.altura * x.quantidade;
+  const todas = a.aberturas.reduce((s, x) => s + area(x), 0);
+  const novas = a.aberturas.filter((x) => !x.repetida).reduce((s, x) => s + area(x), 0);
+  return {
+    piso: limpo(a.comprimento * a.largura),
+    perimetro: limpo(perimetro),
+    parede: limpo(Math.max(0, Math.max(0, perimetro - a.compartilhada) * a.peDireito - novas)),
+    revestimento: limpo(Math.max(0, perimetro * a.peDireito - todas)),
+  };
+}
+
+export function medir(m: Medidas): Totais {
+  if (m.modo === "area") return { ...m.direta };
+  const t: Totais = { piso: 0, parede: 0, revestimento: 0, perimetro: 0 };
+  for (const a of m.ambientes) {
+    const r = medirAmbiente(a);
+    for (const k of Object.keys(t) as (keyof Totais)[]) t[k] = limpo(t[k] + r[k]);
+  }
+  return t;
+}
+
+export function calcularItem(item: Item, totais: Totais): ItemCalculado {
+  const quantidadeCalculada = limpo(
+    item.base === "digitada" ? item.quantidadeDigitada : totais[item.base] * item.fator,
+  );
+  const quantidade = item.ajusteQuantidade ?? quantidadeCalculada;
+  const diasCalculados = item.rendimento > 0 ? paraCima(quantidade / item.rendimento) : 0;
+  const dias = item.ajusteDias ?? diasCalculados;
+  const equipeDia = item.equipe.reduce((s, e) => s + e.pessoas * e.diaria, 0);
+  const valorCalculado = Math.round(dias * equipeDia);
+  return {
+    id: item.id,
+    quantidadeCalculada,
+    quantidade,
+    diasCalculados,
+    dias,
+    equipeDia,
+    valorCalculado,
+    valor: item.ajusteValor ?? valorCalculado,
+  };
+}
+
+function calcularEtapa(etapa: Etapa, totais: Totais, margem: number): EtapaCalculada {
+  const itens = etapa.itens.map((i) => calcularItem(i, totais));
+
+  // O mesmo insumo em dois serviços da etapa é somado antes de arredondar,
+  // para não mandar o cliente comprar um saco a mais por serviço.
+  const soma = new Map<number, { copia: InsumoCopia; necessario: number }>();
+  etapa.itens.forEach((item, n) => {
+    for (const c of item.insumos) {
+      const q = itens[n].quantidade * c.consumo * (1 + c.perda / 100);
+      const atual = soma.get(c.insumoId);
+      if (atual) atual.necessario += q;
+      else soma.set(c.insumoId, { copia: c, necessario: q });
+    }
+  });
+  const insumos: InsumoCalculado[] = [...soma.values()].map(({ copia, necessario }) => {
+    const embalagensCalculadas = paraCima(necessario / copia.embalagemQtd);
+    const embalagens = etapa.ajusteInsumos[copia.insumoId] ?? embalagensCalculadas;
+    return {
+      insumoId: copia.insumoId,
+      nome: copia.nome,
+      unidade: copia.unidade,
+      embalagemNome: copia.embalagemNome,
+      embalagemQtd: copia.embalagemQtd,
+      necessario: limpo(necessario),
+      embalagensCalculadas,
+      embalagens,
+      quantidade: limpo(embalagens * copia.embalagemQtd),
+      custo: copia.preco === null ? null : Math.round(embalagens * copia.preco),
+    };
+  });
+
+  const equipe = new Map<string, number>();
+  let pessoas = 0;
+  etapa.itens.forEach((item, n) => {
+    if (itens[n].dias === 0) return;
+    pessoas = Math.max(pessoas, item.equipe.reduce((s, e) => s + e.pessoas, 0));
+    for (const e of item.equipe) equipe.set(e.nome, Math.max(equipe.get(e.nome) ?? 0, e.pessoas));
+  });
+
+  const maoDeObra = itens.reduce((s, i) => s + i.valor, 0);
+  const diasCalculados = itens.reduce((s, i) => s + i.dias, 0);
+  const valorCalculado = Math.round((maoDeObra * Math.round(10000 + margem * 100)) / 10000);
+  return {
+    id: etapa.id,
+    nome: etapa.nome,
+    espera: etapa.espera,
+    paralela: etapa.paralela,
+    itens,
+    insumos,
+    pessoas,
+    equipe: [...equipe].map(([nome, n]) => ({ nome, pessoas: n })),
+    maoDeObra,
+    diasCalculados,
+    dias: etapa.ajusteDias ?? diasCalculados,
+    valorCalculado,
+    valor: etapa.ajusteValor ?? valorCalculado,
+    parcela: 0,
+  };
+}
+
+/** Desconta o sinal na mesma proporção; a sobra de centavos vai para a última parcela com valor. */
+export function dividirParcelas(valores: number[], sinalPct: number) {
+  const total = valores.reduce((s, v) => s + v, 0);
+  const sinal = Math.round((total * sinalPct) / 100);
+  const parcelas = valores.map((v) => (total ? Math.floor((v * (total - sinal)) / total) : 0));
+  const ultima = valores.findLastIndex((v) => v > 0);
+  if (ultima >= 0) parcelas[ultima] += total - sinal - parcelas.reduce((s, v) => s + v, 0);
+  return { sinal, parcelas };
+}
+
+/** Prazo sem data marcada: etapas em paralelo contam uma vez só. */
+export function somarPrazo(etapas: { dias: number; espera: number; paralela: boolean }[]) {
+  let trabalho = 0;
+  let espera = 0;
+  let grupo = { dias: 0, espera: 0 };
+  const fechar = () => {
+    trabalho += grupo.dias;
+    espera += grupo.espera;
+  };
+  etapas.forEach((e, i) => {
+    if (i > 0 && e.paralela) {
+      if (e.dias + e.espera > grupo.dias + grupo.espera) grupo = { dias: e.dias, espera: e.espera };
+    } else {
+      fechar();
+      grupo = { dias: e.dias, espera: e.espera };
+    }
+  });
+  fechar();
+  return { trabalho, espera };
+}
+
+export function calcular(dados: Dados, margem: number, sinalPct: number): Resultado {
+  const totais = medir(dados.medidas);
+  const etapas = dados.etapas.map((e) => calcularEtapa(e, totais, margem));
+  const { sinal, parcelas } = dividirParcelas(etapas.map((e) => e.valor), sinalPct);
+  etapas.forEach((e, i) => (e.parcela = parcelas[i]));
+
+  const geral = new Map<number, InsumoCalculado>();
+  for (const e of etapas)
+    for (const i of e.insumos) {
+      const g = geral.get(i.insumoId);
+      if (!g) geral.set(i.insumoId, { ...i });
+      else {
+        g.necessario = limpo(g.necessario + i.necessario);
+        g.embalagensCalculadas += i.embalagensCalculadas;
+        g.embalagens += i.embalagens;
+        g.quantidade = limpo(g.quantidade + i.quantidade);
+        g.custo = g.custo === null || i.custo === null ? null : g.custo + i.custo;
+      }
+    }
+  const insumos = [...geral.values()].filter((i) => i.embalagens > 0);
+  const prazo = somarPrazo(etapas.filter(temTrabalho));
+  return {
+    totais,
+    etapas,
+    insumos,
+    custoInsumos: insumos.reduce((s, i) => s + (i.custo ?? 0), 0),
+    insumosSemPreco: insumos.filter((i) => i.custo === null).length,
+    valor: etapas.reduce((s, e) => s + e.valor, 0),
+    sinal,
+    diasTrabalho: prazo.trabalho,
+    diasEspera: prazo.espera,
+  };
+}
+
+/** Etapa zerada no modelo (ex.: laje numa casa sem laje) não vai para documento nem parcela. */
+export function temTrabalho(e: { dias: number; valor: number }) {
+  return e.dias > 0 || e.valor > 0;
+}

@@ -1,1 +1,48 @@
-# ergue
+# Ergue – orçamento e obras
+
+Das medidas da planta ao orçamento, lista de insumos, contrato, cronograma e cobrança por etapa. Cobre o MVP do PRD (P0 e P1).
+
+## Colocar no ar
+
+Num servidor com Docker e um domínio apontado para ele:
+
+```sh
+cp .env.exemplo .env   # preencha DOMINIO, SENHA_BANCO, ADMIN_EMAIL e ADMIN_SENHA
+docker compose up -d --build
+```
+
+Sobe o sistema com HTTPS e backup diário na pasta `backups/`. Copie essa pasta para fora do servidor.
+
+## Rodar no computador
+
+Precisa de Node 22.18+, PostgreSQL e Chrome ou Chromium.
+
+```sh
+cp .env.exemplo .env   # preencha DATABASE_URL, ADMIN_EMAIL, ADMIN_SENHA e CHROMIUM_PATH
+npm install && npm run migrar && npm run dev
+```
+
+## Antes do primeiro orçamento de verdade
+
+1. **Empresa:** documento, telefone, Pix, margem, sinal, sábados, garantia e foro.
+2. **Cadastros:** diárias, consumos e rendimentos vêm com **números de exemplo**. Cada um fica marcado até ser aberto e salvo.
+3. **Calibrar** com 3 orçamentos antigos do caderno.
+4. **Contrato:** um advogado revisa o modelo, que se edita em Empresa.
+5. **Backup:** rode `scripts/testar-backup.sh` no servidor.
+
+## Como o código se divide
+
+- `src/lib/calculo.ts` e `cronograma.ts`: as contas, sem tela nem banco. Testes em `testes/` (`npm test`).
+- `src/app/acoes/`: tudo o que grava. `src/lib/consultas.ts`: tudo o que lê.
+- `src/lib/pdf.ts`: os documentos. `db/`: tabelas e modelo de contrato.
+- `src/componentes/`: as telas.
+
+## Decisões que o PRD deixava em aberto
+
+- **Ambientes** ficam dentro do orçamento, não da obra, para cada versão guardar as próprias medidas.
+- **Insumo** repetido na mesma etapa é somado antes de arredondar para a embalagem.
+- **Parede entre dois ambientes** é levantada uma vez e revestida dos dois lados: há um campo para descontar o trecho já contado.
+- **Espera** (cura) corre em dias corridos; o resto, em dias de trabalho.
+- **Arquivos** ficam no PostgreSQL, então um backup só cobre tudo. Para poucas obras basta.
+
+Esqueceu a senha: `NOVA_SENHA=... npm run senha`.

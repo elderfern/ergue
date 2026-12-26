@@ -1,0 +1,47 @@
+# CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE CONSTRUÇÃO
+
+**CONTRATANTE:** {{cliente_nome}}, CPF/CNPJ {{cliente_documento}}, com endereço em {{cliente_endereco}}, WhatsApp {{cliente_whatsapp}}.
+
+**CONTRATADO:** {{empresa_nome}}, CPF/CNPJ {{empresa_documento}}, representado por {{empresa_responsavel}}, com endereço em {{empresa_endereco}}, telefone {{empresa_telefone}}.
+
+## 1. Objeto
+O CONTRATADO executará a mão de obra da obra "{{obra_nome}}", em {{obra_endereco}}, conforme o orçamento nº {{orcamento_numero}}, que faz parte deste contrato.
+
+## 2. Escopo
+Os serviços estão divididos nas etapas abaixo. O que não consta nelas não está incluído.
+{{tabela_escopo}}
+Não está incluído: {{nao_incluido}}
+
+## 3. Prazo
+A obra começa em {{data_inicio}} e tem término previsto para {{data_fim}}, conforme o cronograma. Domingos, feriados e os demais dias em que a equipe não trabalha não contam.
+
+## 4. Valor
+O valor total da mão de obra é de {{valor_total}}.
+
+## 5. Pagamento por etapa
+O CONTRATANTE pagará cada parcela em até {{dias_pagamento}} dias corridos depois da conclusão da etapa correspondente, pela chave Pix {{empresa_pix}}. O sinal, quando houver, é pago na assinatura.
+{{tabela_parcelas}}
+O CONTRATADO pode suspender os serviços enquanto houver parcela vencida, e o prazo da obra é prorrogado pelo mesmo período.
+
+## 6. Materiais
+Os materiais são comprados e pagos pelo CONTRATANTE, com base na lista de insumos entregue pelo CONTRATADO, e devem estar na obra antes do início de cada etapa.
+
+## 7. Atrasos e chuva
+O prazo é prorrogado, sem multa, pelos dias em que o trabalho for impedido por chuva, falta de material, falta de acesso à obra, falta de água ou energia, ou decisão do CONTRATANTE.
+
+## 8. Projetos e responsabilidade técnica
+Projetos, cálculo estrutural, responsável técnico, alvarás e licenças são de responsabilidade do CONTRATANTE, salvo acordo por escrito.
+
+## 9. Mudanças
+Qualquer mudança no escopo depende de termo aditivo assinado pelas partes, com valor e prazo próprios.
+
+## 10. Garantia
+Garantia dos serviços: {{garantia}}. Ficam preservadas as garantias previstas em lei. Defeitos de materiais fornecidos pelo CONTRATANTE não estão cobertos.
+
+## 11. Rescisão
+Qualquer das partes pode encerrar este contrato com aviso por escrito de 15 dias. As etapas concluídas e a parte executada da etapa em andamento devem ser pagas até a data do encerramento, descontado o sinal ainda não compensado.
+
+## 12. Foro
+Fica eleito o foro da comarca de {{foro}} para resolver questões deste contrato.
+
+{{assinaturas}}

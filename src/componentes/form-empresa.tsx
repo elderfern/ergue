@@ -24,7 +24,7 @@ export function FormEmpresa({ empresa }: { empresa: Empresa }) {
       <h1>Empresa</h1>
       <form className="pilha" onSubmit={(e) => { e.preventDefault(); salvar(); }}>
         <section className="painel"><h2>Dados que aparecem nos PDFs</h2><div className="form">
-          <div className="linha">{d.logo_id && <img src={`/api/arquivo/${d.logo_id}`} alt="Logo" style={{ maxHeight: "5rem", maxWidth: "14rem" }} />}<Arquivo rotulo={d.logo_id ? "Trocar logo" : "Enviar logo"} aceita={IMAGEM} enviado={(id) => mudar({ logo_id: id })} />{d.logo_id ? <button type="button" className="link perigo" onClick={() => mudar({ logo_id: null })}>Tirar logo</button> : <span className="fraco">Sem logo, os PDFs usam o nome escrito.</span>}</div>
+          <div className="linha">{d.logo_id && <img src={`/api/arquivo/${d.logo_id}`} alt="Logo" style={{ maxHeight: "5rem", maxWidth: "14rem" }} />}<Arquivo rotulo={d.logo_id ? "Trocar logo" : "Enviar logo"} aceita={IMAGEM} enviado={(id) => mudar({ logo_id: id })} />{d.logo_id ? <button type="button" className="link perigo" onClick={() => mudar({ logo_id: null })}>Tirar logo</button> : <span className="fraco">Os PDFs já usam a logo da Ergue. Envie outra só se quiser trocar.</span>}</div>
           <div className="grade"><Campo rotulo="Nome da empresa"><input required {...texto("nome")} /></Campo><Campo rotulo="Responsável"><input {...texto("responsavel")} /></Campo><Campo rotulo="CNPJ ou CPF"><input {...texto("documento")} /></Campo></div>
           <div className="grade"><Campo rotulo="Telefone com DDD"><input inputMode="tel" {...texto("telefone")} /></Campo><Campo rotulo="Chave Pix"><input {...texto("pix")} /></Campo></div>
           <Campo rotulo="Endereço"><input {...texto("endereco")} /></Campo></div></section>

@@ -40,7 +40,7 @@ h1,h2,h3,.marca{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-h
 h1{font-size:23pt;margin:0 0 3mm}h2{font-size:14pt;margin:7mm 0 2mm}h3{font-size:11.5pt;margin:5mm 0 1mm}
 p{margin:0 0 2.5mm}b{font-weight:600}
 .topo{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.2mm solid #e8590c;padding-bottom:3mm;margin-bottom:7mm}
-.marca{font-size:27pt;letter-spacing:.3pt}.topo img{max-height:18mm;max-width:60mm}
+.marca{font-size:27pt;letter-spacing:.3pt}.topo img{max-height:18mm;max-width:60mm}.topo svg{height:13mm;display:block}
 .contato{text-align:right;font-size:9pt;color:#565c61}
 table{width:100%;border-collapse:collapse;margin:2mm 0 4mm;font-variant-numeric:tabular-nums}
 thead{display:table-header-group}tr{break-inside:avoid}
@@ -69,7 +69,9 @@ async function abrir() {
 }
 
 async function imprimir(empresa: Empresa, titulo: string, corpo: string, rascunho: boolean) {
-  const marca = empresa.logo_id ? `<img src="${await dataUri(empresa.logo_id)}">` : `<div class="marca">${esc(empresa.nome)}</div>`;
+  const marca = empresa.logo_id ? `<img src="${await dataUri(empresa.logo_id)}">`
+    : empresa.nome.trim().toLowerCase() === "ergue" ? await readFile(join(process.cwd(), "public/logo/logo.svg"), "utf8")
+    : `<div class="marca">${esc(empresa.nome)}</div>`;
   const contato = [
     empresa.documento && documento(empresa.documento), empresa.telefone && telefone(empresa.telefone), empresa.pix && `Pix: ${empresa.pix}`,
   ].filter(Boolean).map(esc).join("<br>");

@@ -11,7 +11,7 @@ export function Menu() {
     h === "/" || h === "/orcamentos/novo" ? p === h : h === "/orcamentos" ? p.startsWith(h) && p !== "/orcamentos/novo" : p.startsWith(h === "/cadastros/clientes" ? "/cadastros" : h);
   return (
     <div className="menu">
-      <Link href="/" className="marca">Ergue</Link>
+      <Link href="/" className="marca"><img src="/logo/logo-fundo-escuro.svg" alt="Ergue" /></Link>
       <nav>{itens.map(([h, t]) => <Link key={h} href={h} aria-current={ativo(h) ? "page" : undefined}>{t}</Link>)}</nav>
       <form action={sair}><button>Sair</button></form>
     </div>

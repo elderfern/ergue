@@ -7,7 +7,7 @@ export default function Login() {
   return (
     <div className="entrada">
       <form action={enviar} className="form">
-        <h1>Ergue</h1>
+        <h1><img src="/logo/logo.svg" alt="Ergue" /></h1>
         <label className="campo"><span>E-mail</span><input name="email" type="email" required autoComplete="username" autoFocus /></label>
         <label className="campo"><span>Senha</span><input name="senha" type="password" required autoComplete="current-password" /></label>
         {erro && <p className="aviso erro" role="alert">{erro}</p>}

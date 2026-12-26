@@ -7,7 +7,8 @@ import { gerarPdf, type Tipo } from "./pdf.ts";
 const LINK_DIAS = Number(process.env.LINK_DIAS) || 30;
 
 export async function enderecoPublico() {
-  if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, "");
+  const fixo = process.env.APP_URL || process.env.RENDER_EXTERNAL_URL;
+  if (fixo) return fixo.replace(/\/$/, "");
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 }

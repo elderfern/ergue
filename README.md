@@ -12,6 +12,10 @@ npm install && npm run testar
 
 Abra http://localhost:3000 e entre com `teste@ergue.com` e `ergue-teste`. Os dados ficam em `dados-teste/`; apague a pasta para recomeçar do zero.
 
+## Link de teste, sem servidor próprio
+
+Com o código no GitHub, crie uma conta em [render.com](https://render.com), escolha **New › Blueprint**, selecione o repositório e informe `ADMIN_EMAIL` e `ADMIN_SENHA` (8 caracteres ou mais). O `render.yaml` cuida do resto. O plano gratuito dorme sem uso e apaga o banco depois de um período: serve só para teste.
+
 ## Colocar no ar
 
 Num servidor com Docker e um domínio apontado para ele:

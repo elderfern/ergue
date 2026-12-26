@@ -1,0 +1,19 @@
+# Coloca o sistema no ar no Render, no plano gratuito, para teste.
+# O banco gratuito é apagado pelo Render depois de um período: não use com obra de verdade.
+databases:
+  - name: ergue-banco
+    plan: free
+    databaseName: ergue
+services:
+  - type: web
+    name: ergue
+    runtime: docker
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: ergue-banco, property: connectionString }
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false

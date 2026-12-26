@@ -59,7 +59,18 @@ tr.total td{border-top:.4mm solid #26292c;border-bottom:0;font-weight:600}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.fotos img{width:100%;max-height:110mm;object-fit:contain;break-inside:avoid}`;
 
 let navegador: Promise<Browser> | undefined;
+let ocioso: NodeJS.Timeout | undefined;
+/** Fecha o Chromium parado, que ocupa memória demais num servidor pequeno. */
+function fecharDepois() {
+  clearTimeout(ocioso);
+  ocioso = setTimeout(async () => {
+    const b = await navegador?.catch(() => undefined);
+    if ((await b?.pages())?.length === 1) { navegador = undefined; await b!.close(); } // só a aba vazia inicial
+    else if (b) fecharDepois();
+  }, 30000);
+}
 async function abrir() {
+  clearTimeout(ocioso);
   const atual = await navegador?.catch(() => undefined);
   if (atual?.connected) return atual;
   navegador = puppeteer.launch({
@@ -93,6 +104,7 @@ async function imprimir(empresa: Empresa, titulo: string, corpo: string, rascunh
     }));
   } finally {
     await pagina.close();
+    fecharDepois();
   }
 }
 

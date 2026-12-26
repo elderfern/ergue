@@ -29,7 +29,7 @@ export function FormEmpresa({ empresa }: { empresa: Empresa }) {
           <div className="grade"><Campo rotulo="Telefone com DDD"><input inputMode="tel" {...texto("telefone")} /></Campo><Campo rotulo="Chave Pix"><input {...texto("pix")} /></Campo></div>
           <Campo rotulo="Endereço"><input {...texto("endereco")} /></Campo></div></section>
         <section className="painel"><h2>Orçamento novo já começa com</h2><div className="form">
-          <div className="grade"><Campo rotulo="Margem"><Numero valor={d.margem} mudar={(v) => mudar({ margem: v ?? 0 })} sufixo="%" /></Campo><Campo rotulo="Sinal"><Numero valor={d.sinal} mudar={(v) => mudar({ sinal: v ?? 0 })} sufixo="%" /></Campo><Campo rotulo="Validade"><Numero inteiro valor={d.validade_dias} mudar={(v) => mudar({ validade_dias: v ?? 0 })} sufixo="dias" /></Campo></div>
+          <div className="grade"><Campo rotulo="Seu lucro" dica="em cima do que paga à equipe"><Numero valor={d.margem} mudar={(v) => mudar({ margem: v ?? 0 })} sufixo="%" /></Campo><Campo rotulo="Sinal"><Numero valor={d.sinal} mudar={(v) => mudar({ sinal: v ?? 0 })} sufixo="%" /></Campo><Campo rotulo="Validade"><Numero inteiro valor={d.validade_dias} mudar={(v) => mudar({ validade_dias: v ?? 0 })} sufixo="dias" /></Campo></div>
           <Campo rotulo="O que não está incluído"><textarea {...texto("nao_incluido")} /></Campo></div></section>
         <section className="painel"><h2>Dias de trabalho</h2><div className="form">
           <Marcar valor={d.sabado} mudar={(v) => mudar({ sabado: v })}>A equipe trabalha aos sábados</Marcar>

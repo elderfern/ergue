@@ -9,6 +9,7 @@ import { copiarServico, novaEtapa, novoItem, type Cadastros } from "@/lib/copia"
 import { barrasNoVao, type Peca } from "@/lib/corte";
 import type { Rascunho } from "@/lib/esquemas";
 import { dias, numero, pessoas, reais } from "@/lib/formato";
+import { Lucro } from "./lucro";
 import { abrirWhatsapp, Arquivo, Campo, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
 
 export const BASES: Record<Base, string> = {
@@ -103,6 +104,7 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
           {exemplos.length > 0 && <div className="aviso"><b>Estes serviços usam números de exemplo:</b> {exemplos.join(", ")}. Abra Cadastros, confira diárias, consumo e rendimento, salve, e depois clique em “Atualizar com o cadastro”.</div>}
           {zerados.length > 0 && <div className="aviso"><b>Sem quantidade:</b> {zerados.join(", ")}. Eles ficam fora do orçamento.</div>}
           {semPecas.length > 0 && <div className="aviso"><b>Faltam peças:</b> {semPecas.join(", ")}. Em “Medida usada”, escolha “peças (serralheria)”, senão as barras e ferragens ficam fora da lista de insumos.</div>}
+          <Lucro dados={d.dados} r={r} margem={d.margem} mudar={(margem) => setD((x) => ({ ...x, margem }))} />
           {d.dados.etapas.map((e, n) => (
             <EtapaEditor key={e.id} etapa={e} r={r.etapas[n]} n={n} total={d.dados.etapas.length} cadastros={cadastros}
               mudar={(p) => mudarEtapa(e.id, p)}
@@ -120,7 +122,6 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta
             <section className="painel"><h2>Condições</h2>
               <div className="form">
                 <div className="grade">
-                  <Campo rotulo="Margem"><Numero valor={d.margem} mudar={(v) => setD({ ...d, margem: v ?? 0 })} sufixo="%" /></Campo>
                   <Campo rotulo="Sinal" dica={reais(r.sinal)}><Numero valor={d.sinal} mudar={(v) => setD({ ...d, sinal: Math.min(100, v ?? 0) })} sufixo="%" /></Campo>
                   <Campo rotulo="Validade"><Numero inteiro valor={d.validade_dias} mudar={(v) => setD({ ...d, validade_dias: v ?? 0 })} sufixo="dias" /></Campo>
                 </div>
@@ -320,7 +321,7 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
         </div>
       </header>
       {e.itens.length > 0 && <div className="rolar"><table>
-        <thead><tr><th>Serviço</th><th>Medida usada</th><th>Quantidade</th><th>Dias</th><th>Equipe por dia</th><th>Mão de obra</th><th /></tr></thead>
+        <thead><tr><th>Serviço</th><th>Medida usada</th><th>Quantidade</th><th>Dias</th><th>Equipe, por dia</th><th>Você paga</th><th /></tr></thead>
         <tbody>{e.itens.map((i, k) => {
           const c = r.itens[k];
           return (
@@ -336,7 +337,7 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
                 : <Ajuste calculado={c.quantidadeCalculada} ajuste={i.ajusteQuantidade} mudar={(v) => item(i.id, { ajusteQuantidade: v })} sufixo={i.unidade} rotulo={`Quantidade de ${i.nome}`} />}</td>
               <td><Ajuste inteiro calculado={c.diasCalculados} ajuste={i.ajusteDias} mudar={(v) => item(i.id, { ajusteDias: v })} rotulo={`Dias de ${i.nome}`} /></td>
               <td>{i.equipe.map((q) => <div key={q.funcaoId}>{q.pessoas} {q.nome} <span className="fraco">× {reais(q.diaria)}</span></div>)}<b>{reais(c.equipeDia)}</b></td>
-              <td><Ajuste dinheiro calculado={c.valorCalculado} ajuste={i.ajusteValor} mudar={(v) => item(i.id, { ajusteValor: v })} rotulo={`Mão de obra de ${i.nome}`} /></td>
+              <td><Ajuste dinheiro calculado={c.valorCalculado} ajuste={i.ajusteValor} mudar={(v) => item(i.id, { ajusteValor: v })} rotulo={`Você paga por ${i.nome}`} />{c.dias > 0 && i.ajusteValor === null && <span className="fraco" style={{ whiteSpace: "normal" }}>{dias(c.dias)} × {reais(c.equipeDia)}</span>}</td>
               <td><button className="link perigo" onClick={() => mudar({ itens: e.itens.filter((x) => x.id !== i.id) })}>Tirar</button></td>
             </tr>
           );
@@ -348,10 +349,10 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
         </select>
       </div>
       <div className="resultado">
-        <Campo rotulo="Dias da etapa"><Ajuste inteiro calculado={r.diasCalculados} ajuste={e.ajusteDias} mudar={(v) => mudar({ ajusteDias: v })} rotulo="Dias da etapa" /></Campo>
+        <Campo rotulo="Dias da etapa"><Ajuste inteiro calculado={r.diasCalculados} ajuste={e.ajusteDias} mudar={(v) => mudar({ ajusteDias: v })} rotulo="Dias da etapa" />{e.ajusteDias !== null && <small>Muda só o prazo. Para mudar o preço, mude os dias de cada serviço.</small>}</Campo>
         <Campo rotulo="Espera depois (cura)"><Numero inteiro valor={e.espera} mudar={(v) => mudar({ espera: v ?? 0 })} sufixo="dias" /></Campo>
         <div>{n > 0 && <Marcar valor={e.paralela} mudar={(v) => mudar({ paralela: v })}>Junto com a etapa anterior</Marcar>}<span className="fraco">{pessoas(r.pessoas)} na obra</span></div>
-        <Campo rotulo="Valor da etapa"><Ajuste dinheiro calculado={r.valorCalculado} ajuste={e.ajusteValor} mudar={(v) => mudar({ ajusteValor: v })} rotulo="Valor da etapa" /></Campo>
+        <Campo rotulo="Preço para o cliente" dica={r.valor > 0 && `equipe ${reais(r.maoDeObra)} ${r.valor < r.maoDeObra ? "− prejuízo" : "+ seu lucro"} ${reais(Math.abs(r.valor - r.maoDeObra))}`}><Ajuste dinheiro calculado={r.valorCalculado} ajuste={e.ajusteValor} mudar={(v) => mudar({ ajusteValor: v })} rotulo="Preço da etapa para o cliente" /></Campo>
       </div>
       {insumos.length > 0 && (
         <details style={{ marginTop: ".9rem" }}><summary>Insumos desta etapa ({insumos.length})</summary>

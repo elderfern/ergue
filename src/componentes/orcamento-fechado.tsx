@@ -8,6 +8,7 @@ import type { Cliente, Obra, Orcamento, Versao } from "@/lib/consultas";
 import { data, dias, numero, pessoas, reais } from "@/lib/formato";
 import { abrirWhatsapp, Campo, Janela, usarAcao } from "./base";
 import { TabelaParcelas } from "./editor";
+import { Lucro } from "./lucro";
 import { Status } from "./status";
 
 type Doc = Parameters<typeof enviarDocumento>[1];
@@ -47,6 +48,7 @@ export function OrcamentoFechado({ orcamento: o, obra, cliente, versoes, cliente
         {o.status !== "aprovado" && !nova && <button className="botao" disabled={ocupado} onClick={() => rodar(() => novaVersao(o.id), abrir)}>Fazer nova versão</button>}
         <button className="botao" onClick={() => setJanela("duplicar")}>Duplicar para outra obra</button>
       </div>
+      <Lucro dados={o.dados} r={r} margem={o.margem} />
       <section className="painel"><h2>Etapas</h2>
         <div className="rolar"><table>
           <thead><tr><th>Etapa</th><th>Serviços</th><th className="num">Dias</th><th className="num">Equipe</th><th className="num">Valor</th></tr></thead>

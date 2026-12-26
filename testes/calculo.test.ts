@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcular, dividirParcelas, medirAmbiente, somarPrazo, type Ambiente, type Dados, type Etapa, type Item } from "../src/lib/calculo.ts";
+import { calcular, dividirParcelas, medirAmbiente, somarPrazo, type Ambiente, type Dados, type Etapa, type Item, abrirConta, margemParaLucro } from "../src/lib/calculo.ts";
 
 const bloco = { insumoId: 1, nome: "Bloco", unidade: "un", embalagemNome: "un", embalagemQtd: 1, perda: 5, preco: 300, consumo: 12.5 };
 const cimento = { insumoId: 2, nome: "Cimento", unidade: "kg", embalagemNome: "saco", embalagemQtd: 50, perda: 0, preco: null, consumo: 0.25 };
@@ -96,4 +96,27 @@ test("prazo conta etapas paralelas uma vez", () => {
     ]),
     { trabalho: 13, espera: 7 },
   );
+});
+
+test("a conta separa o que é da equipe do que é lucro", () => {
+  const f = (nome: string, pessoas: number, diaria: number) => ({ funcaoId: diaria, nome, pessoas, diaria });
+  const item = (id: string, dias: number) => ({
+    id, servicoId: 1, nome: id, unidade: "m²", rendimento: 10, conferido: true, insumos: [], base: "digitada" as const, fator: 1, quantidadeDigitada: dias * 10,
+    equipe: [f("Pedreiro", 2, 25000), f("Ajudante", 1, 15000)], ajusteQuantidade: null, ajusteDias: null, ajusteValor: null,
+  });
+  const etapa = (id: string, dias: number, ajusteValor: number | null = null) => ({ id, nome: id, espera: 0, paralela: false, itens: [item(id, dias)], ajusteDias: null, ajusteValor, ajusteInsumos: {} });
+  const zero = { piso: 0, parede: 0, revestimento: 0, perimetro: 0 };
+  const dados: Dados = { medidas: { modo: "area", ambientes: [], direta: zero }, etapas: [etapa("a", 5), etapa("b", 10)] };
+  // 15 dias × (2 × 250 + 150) = 9.750
+  const c = abrirConta(dados, calcular(dados, 20, 0));
+  assert.deepEqual(c.equipe.map((x) => [x.nome, x.diarias, x.total]), [["Pedreiro", 30, 750000], ["Ajudante", 15, 225000]]);
+  assert.deepEqual([c.custo, c.lucro, c.ajustes], [975000, 195000, 0]);
+  // Pedir o lucro em reais devolve a porcentagem certa, no máximo com centavos de arredondamento por etapa.
+  const r = calcular(dados, 0, 0);
+  const pedido = calcular(dados, margemParaLucro(dados, r, 400000), 0);
+  assert.ok(Math.abs(abrirConta(dados, pedido).lucro - 400000) <= 2);
+  // Etapa com preço à mão fica parada; a outra compensa.
+  const preso: Dados = { ...dados, etapas: [etapa("a", 5, 400000), etapa("b", 10)] };
+  const p = calcular(preso, margemParaLucro(preso, calcular(preso, 0, 0), 200000), 0);
+  assert.ok(Math.abs(abrirConta(preso, p).lucro - 200000) <= 2);
 });

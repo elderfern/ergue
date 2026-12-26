@@ -227,7 +227,7 @@ function calcularEtapa(etapa: Etapa, totais: Totais, margem: number): EtapaCalcu
 
   const maoDeObra = itens.reduce((s, i) => s + i.valor, 0);
   const diasCalculados = itens.reduce((s, i) => s + i.dias, 0);
-  const valorCalculado = Math.round((maoDeObra * Math.round(10000 + margem * 100)) / 10000);
+  const valorCalculado = Math.round((maoDeObra * Math.round(1e8 + margem * 1e6)) / 1e8);
   return {
     id: etapa.id,
     nome: etapa.nome,
@@ -309,6 +309,36 @@ export function calcular(dados: Dados, margem: number, sinalPct: number): Result
     diasTrabalho: prazo.trabalho,
     diasEspera: prazo.espera,
   };
+}
+
+export type Conta = { equipe: { nome: string; diarias: number; diaria: number; total: number }[]; ajustes: number; custo: number; lucro: number };
+
+/** Para onde vai o preço: o que é pago à equipe, por função, e o que sobra. Só para uso interno. */
+export function abrirConta(dados: Dados, r: Resultado): Conta {
+  const equipe = new Map<string, Conta["equipe"][number]>();
+  dados.etapas.forEach((e, n) => e.itens.forEach((i, k) => {
+    const { dias } = r.etapas[n].itens[k];
+    if (dias) for (const f of i.equipe) {
+      const chave = `${f.nome}|${f.diaria}`;
+      const x = equipe.get(chave) ?? { nome: f.nome, diarias: 0, diaria: f.diaria, total: 0 };
+      x.diarias += dias * f.pessoas;
+      x.total = x.diarias * x.diaria;
+      equipe.set(chave, x);
+    }
+  }));
+  const custo = r.etapas.reduce((s, e) => s + e.maoDeObra, 0);
+  const linhas = [...equipe.values()].sort((a, b) => b.total - a.total);
+  return { equipe: linhas, ajustes: custo - linhas.reduce((s, x) => s + x.total, 0), custo, lucro: r.valor - custo };
+}
+
+/** Porcentagem que dá o lucro pedido. Etapa com preço digitado à mão não muda. */
+export function margemParaLucro(dados: Dados, r: Resultado, lucro: number) {
+  let livre = 0, preso = 0;
+  dados.etapas.forEach((e, n) => {
+    if (e.ajusteValor === null) livre += r.etapas[n].maoDeObra;
+    else preso += e.ajusteValor - r.etapas[n].maoDeObra;
+  });
+  return livre ? Math.min(1000, Math.max(0, Math.round(((lucro - preso) / livre) * 1e8) / 1e6)) : 0;
 }
 
 /** Etapa zerada no modelo (ex.: laje numa casa sem laje) não vai para documento nem parcela. */

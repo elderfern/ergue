@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { cifrar } from "../src/lib/senha.ts";
 import { cliente } from "./conexao.ts";
-import { semear } from "./exemplos.ts";
+import { semear, semearSerralheria } from "./exemplos.ts";
 
 await cliente.query("create table if not exists migracao (nome text primary key)");
 const feitas = new Set((await cliente.query("select nome from migracao")).rows.map((r) => r.nome));
@@ -21,6 +21,14 @@ if (!(await cliente.query("select 1 from empresa")).rowCount) {
   await semear(cliente, readFileSync(new URL("contrato.txt", pasta), "utf8"));
   await cliente.query("commit");
   console.log("Cadastros de exemplo gravados.");
+}
+
+if (!feitas.has("exemplos-serralheria")) {
+  await cliente.query("begin");
+  await semearSerralheria(cliente);
+  await cliente.query("insert into migracao values ('exemplos-serralheria')");
+  await cliente.query("commit");
+  console.log("Serviços de serralheria gravados.");
 }
 
 if (!(await cliente.query("select 1 from usuario")).rowCount) {

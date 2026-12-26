@@ -1,6 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { acao } from "@/lib/acao";
+import { ehCorte } from "@/lib/corte";
 import { q, transacao, type Consulta } from "@/lib/db";
 import { ErroUso } from "@/lib/erro";
 import { clienteZ, empresaZ, funcaoZ, id as idZ, insumoZ, modeloZ, servicoZ } from "@/lib/esquemas";
@@ -36,11 +37,17 @@ export async function salvarModelo(d: unknown) {
 export async function salvarServico(d: unknown) {
   return acao(async () => {
     const { insumos, equipe, ...s } = servicoZ.parse(d);
+    for (const i of insumos.filter((x) => ehCorte(x.por))) {
+      const [x] = await q("select nome, unidade from insumo where id = $1", [i.id]);
+      if (!/^m(etros?)?$/i.test(x?.unidade ?? "")) throw new ErroUso(`Só dá para cortar insumo medido em metro. Confira “${x?.nome}”.`);
+      if (i.consumo < 1) throw new ErroUso(`Confira o número de “${x.nome}”: ele precisa ser 1 ou mais.`);
+      if (["contorno", "largura"].includes(i.por) && !Number.isInteger(i.consumo)) throw new ErroUso(`Em “${x.nome}”, use um número inteiro de vezes.`);
+    }
     const r = await transacao(async (c) => {
       const id = await gravar(c, "servico", { ...s, conferido: true });
       await c("delete from composicao where servico_id = $1", [id]);
       await c("delete from equipe where servico_id = $1", [id]);
-      for (const i of insumos) await c("insert into composicao values ($1, $2, $3)", [id, i.id, i.consumo]);
+      for (const i of insumos) await c("insert into composicao values ($1, $2, $3, $4)", [id, i.id, i.consumo, i.por]);
       for (const e of equipe) await c("insert into equipe values ($1, $2, $3)", [id, e.id, e.pessoas]);
       return id;
     });

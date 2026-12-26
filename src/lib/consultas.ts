@@ -1,5 +1,6 @@
 import "server-only";
 import type { Base, Dados } from "./calculo.ts";
+import type { Por } from "./corte.ts";
 import { diferenca, hoje, programar, type Calendario } from "./cronograma.ts";
 import { q } from "./db.ts";
 
@@ -13,7 +14,7 @@ export type Funcao = { id: number; nome: string; diaria: number; conferido: bool
 export type Insumo = { id: number; nome: string; unidade: string; embalagem_nome: string; embalagem_qtd: number; perda: number; preco: number | null };
 export type Servico = {
   id: number; nome: string; unidade: string; rendimento: number; conferido: boolean;
-  insumos: { id: number; consumo: number }[]; equipe: { id: number; pessoas: number }[];
+  insumos: { id: number; consumo: number; por: Por }[]; equipe: { id: number; pessoas: number }[];
 };
 export type EtapaModelo = { nome: string; espera: number; paralela: boolean; servicos: { servicoId: number; base: Base; fator: number }[] };
 export type Modelo = { id: number; nome: string; etapas: EtapaModelo[] };
@@ -46,7 +47,7 @@ export const listarInsumos = () => q<Insumo>("select * from insumo order by nome
 export const listarModelos = () => q<Modelo>("select * from modelo order by id");
 export const listarServicos = () =>
   q<Servico>(`select s.*,
-    coalesce((select json_agg(json_build_object('id', insumo_id, 'consumo', consumo) order by insumo_id) from composicao where servico_id = s.id), '[]') insumos,
+    coalesce((select json_agg(json_build_object('id', insumo_id, 'consumo', consumo, 'por', por) order by insumo_id) from composicao where servico_id = s.id), '[]') insumos,
     coalesce((select json_agg(json_build_object('id', funcao_id, 'pessoas', pessoas) order by funcao_id) from equipe where servico_id = s.id), '[]') equipe
     from servico s order by s.nome`);
 

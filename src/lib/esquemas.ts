@@ -8,7 +8,8 @@ const centavos = z.number().int().min(0).max(1e12);
 const pct = z.number().min(0).max(100);
 const opcional = <T extends z.ZodType>(t: T) => t.nullable();
 const inteiro = z.number().int().min(0).max(100000);
-const base = z.enum(["piso", "parede", "revestimento", "perimetro", "digitada"]);
+const base = z.enum(["piso", "parede", "revestimento", "perimetro", "digitada", "pecas"]);
+const por = z.enum(["quantidade", "peca", "contorno", "largura", "vertical", "horizontal"]);
 export const dataISO = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.");
 export const id = z.number().int().positive();
 
@@ -34,7 +35,7 @@ const semRepetir = (xs: { id: number }[]) => new Set(xs.map((x) => x.id)).size =
 export const servicoZ = z.object({
   id: id.optional(), nome, unidade: nome,
   rendimento: z.number().positive("O rendimento por dia precisa ser maior que zero."),
-  insumos: z.array(z.object({ id, consumo: medida })).refine(semRepetir, "O mesmo insumo aparece duas vezes."),
+  insumos: z.array(z.object({ id, consumo: medida, por })).refine(semRepetir, "O mesmo insumo aparece duas vezes."),
   equipe: z.array(z.object({ id, pessoas: z.number().int().min(1, "Cada função precisa de pelo menos 1 pessoa.") })).refine(semRepetir, "A mesma função aparece duas vezes."),
 });
 export const modeloZ = z.object({
@@ -67,10 +68,11 @@ export const dadosZ = z.object({
     itens: z.array(z.object({
       id: z.string(), servicoId: id, nome: texto, unidade: texto, rendimento: medida, conferido: z.boolean(),
       insumos: z.array(z.object({
-        insumoId: id, nome: texto, unidade: texto, embalagemNome: texto, embalagemQtd: z.number().positive(), perda: pct, preco: opcional(centavos), consumo: medida,
+        insumoId: id, nome: texto, unidade: texto, embalagemNome: texto, embalagemQtd: z.number().positive(), perda: pct, preco: opcional(centavos), consumo: medida, por: por.optional(),
       })),
       equipe: z.array(z.object({ funcaoId: id, nome: texto, pessoas: inteiro, diaria: centavos })),
       base, fator: medida, quantidadeDigitada: medida,
+      pecas: z.array(z.object({ id: z.string(), nome: texto, largura: medida.max(100, "Confira as medidas das peças: passam de 100 m."), altura: medida.max(100, "Confira as medidas das peças: passam de 100 m."), quantidade: inteiro.max(1000, "Confira a quantidade de peças.") })).max(200).optional(),
       ajusteQuantidade: opcional(medida), ajusteDias: opcional(inteiro), ajusteValor: opcional(centavos),
     })),
   })),

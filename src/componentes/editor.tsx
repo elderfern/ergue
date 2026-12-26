@@ -4,21 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { salvarObra } from "@/app/acoes/obras";
 import { enviarOrcamento, excluirRascunho, salvarRascunho } from "@/app/acoes/orcamentos";
 import { calcular, medirAmbiente, type Ambiente, type Base, type Dados, type Etapa, type Item, type Resultado } from "@/lib/calculo";
-import type { Cliente, Obra, Orcamento } from "@/lib/consultas";
+import type { Cliente, Modelo, Obra, Orcamento } from "@/lib/consultas";
 import { copiarServico, novaEtapa, novoItem, type Cadastros } from "@/lib/copia";
+import { barrasNoVao, type Peca } from "@/lib/corte";
 import type { Rascunho } from "@/lib/esquemas";
 import { dias, numero, pessoas, reais } from "@/lib/formato";
 import { abrirWhatsapp, Arquivo, Campo, Janela, Marcar, Numero, PLANTA, usarAcao } from "./base";
 
 export const BASES: Record<Base, string> = {
-  piso: "área do piso", parede: "parede a levantar", revestimento: "face interna das paredes", perimetro: "perímetro", digitada: "digitar",
+  piso: "área do piso", parede: "parede a levantar", revestimento: "face interna das paredes", perimetro: "perímetro", digitada: "digitar", pecas: "peças (serralheria)",
 };
 
 const trocar = <T extends { id: string }>(xs: T[], id: string, p: Partial<T>) => xs.map((x) => (x.id === id ? { ...x, ...p } : x));
 const mover = <T,>(xs: T[], i: number, para: number) => { const n = [...xs]; n.splice(para, 0, ...n.splice(i, 1)); return n; };
 
-export function Editor({ orcamento: o, obra, cliente, cadastros, planta: plantaSalva }: {
-  orcamento: Orcamento; obra: Obra; cliente: Cliente; cadastros: Cadastros; planta: { id: string; mime: string } | null;
+export function Editor({ orcamento: o, obra, cliente, cadastros, modelos, planta: plantaSalva }: {
+  orcamento: Orcamento; obra: Obra; cliente: Cliente; cadastros: Cadastros; modelos: Modelo[]; planta: { id: string; mime: string } | null;
 }) {
   const router = useRouter();
   const [d, setD] = useState<Rascunho>({ margem: o.margem, sinal: o.sinal, validade_dias: o.validade_dias, nao_incluido: o.nao_incluido, observacoes: o.observacoes, dados: o.dados });
@@ -64,6 +65,8 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, planta: plantaS
   const mudarEtapa = (id: string, p: Partial<Etapa>) => setD((x) => ({ ...x, dados: { ...x.dados, etapas: trocar(x.dados.etapas, id, p) } }));
   const itens = d.dados.etapas.flatMap((e) => e.itens);
   const exemplos = [...new Set(itens.filter((i) => !i.conferido).map((i) => i.nome))];
+  const temCorte = r.etapas.some((e) => e.insumos.some((i) => i.cortes.length));
+  const semPecas = itens.filter((i) => i.base !== "pecas" && i.insumos.some((x) => x.por && x.por !== "quantidade")).map((i) => i.nome);
   const zerados = d.dados.etapas.flatMap((e, n) => e.itens.filter((_, k) => r.etapas[n].itens[k].quantidade === 0).map((i) => i.nome));
 
   function atualizarDoCadastro() {
@@ -99,6 +102,7 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, planta: plantaS
         <div className="pilha">
           {exemplos.length > 0 && <div className="aviso"><b>Estes serviços usam números de exemplo:</b> {exemplos.join(", ")}. Abra Cadastros, confira diárias, consumo e rendimento, salve, e depois clique em “Atualizar com o cadastro”.</div>}
           {zerados.length > 0 && <div className="aviso"><b>Sem quantidade:</b> {zerados.join(", ")}. Eles ficam fora do orçamento.</div>}
+          {semPecas.length > 0 && <div className="aviso"><b>Faltam peças:</b> {semPecas.join(", ")}. Em “Medida usada”, escolha “peças (serralheria)”, senão as barras e ferragens ficam fora da lista de insumos.</div>}
           {d.dados.etapas.map((e, n) => (
             <EtapaEditor key={e.id} etapa={e} r={r.etapas[n]} n={n} total={d.dados.etapas.length} cadastros={cadastros}
               mudar={(p) => mudarEtapa(e.id, p)}
@@ -107,6 +111,9 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, planta: plantaS
           ))}
           <div className="linha">
             <button className="botao" onClick={() => mudarDados({ etapas: [...d.dados.etapas, novaEtapa({ nome: "Nova etapa" }, cadastros)] })}>Adicionar etapa</button>
+            <div style={{ width: "19rem" }}><select aria-label="Trazer etapa de um modelo" value="" onChange={(x) => { const [m, i] = x.target.value.split(":").map(Number); mudarDados({ etapas: [...d.dados.etapas, novaEtapa(modelos[m].etapas[i], cadastros)] }); }}>
+              <option value="">Trazer etapa de um modelo…</option>{modelos.map((m, k) => <optgroup key={m.id} label={m.nome}>{m.etapas.map((e, i) => <option key={i} value={`${k}:${i}`}>{e.nome}</option>)}</optgroup>)}
+            </select></div>
             <button className="botao" onClick={atualizarDoCadastro}>Atualizar com o cadastro</button>
           </div>
           <div className="duas">
@@ -133,6 +140,7 @@ export function Editor({ orcamento: o, obra, cliente, cadastros, planta: plantaS
               <button className="botao forte" disabled={ocupado || r.valor <= 0} onClick={() => setEnviando(true)}>Enviar por WhatsApp</button>
               <button className="botao" disabled={ocupado} onClick={() => previa("orcamento")}>Ver orçamento em PDF</button>
               <button className="botao" disabled={ocupado} onClick={() => previa("insumos")}>Ver lista de insumos em PDF</button>
+              {temCorte && <button className="botao" disabled={ocupado} onClick={() => previa("corte")}>Ver lista de corte em PDF</button>}
             </div>
             <button className="link perigo" onClick={() => confirm("Excluir este rascunho? Não dá para desfazer.") && rodar(() => excluirRascunho(o.id), () => { gravado.current = atual.current; router.push(o.tipo === "aditivo" ? `/obras/${obra.id}` : "/orcamentos"); })}>Excluir rascunho</button>
           </div>
@@ -241,6 +249,8 @@ function Medidas({ dados, mudar, r }: { dados: Dados; mudar: (p: Partial<Dados>)
         <div><strong>{numero(r.totais.parede)} m²</strong><span>parede a levantar</span></div>
         <div><strong>{numero(r.totais.revestimento)} m²</strong><span>parede a revestir</span></div>
       </section>
+      {dados.etapas.flatMap((e) => e.itens.filter((i) => i.base === "pecas").map((i) => (
+        <Pecas key={i.id} item={i} etapa={e.nome} mudar={(pecas) => mudar({ etapas: trocar(dados.etapas, e.id, { itens: trocar(e.itens, i.id, { pecas }) }) })} />)))}
       {digitados.length > 0 && (
         <section className="painel"><h2>Quantidades digitadas por etapa</h2>
           <div className="grade">{digitados.map(({ e, i }) => (
@@ -250,6 +260,33 @@ function Medidas({ dados, mudar, r }: { dados: Dados; mudar: (p: Partial<Dados>)
         </section>
       )}
     </>
+  );
+}
+
+function Pecas({ item, etapa, mudar }: { item: Item; etapa: string; mudar: (p: Peca[]) => void }) {
+  const pecas = item.pecas ?? [];
+  const vaos = item.insumos.filter((x) => x.por === "vertical");
+  return (
+    <section className="painel form">
+      <div className="entre"><div><h2>{item.nome}</h2><span className="fraco">{etapa}</span></div>
+        <button className="botao mini" onClick={() => mudar([...pecas, { id: crypto.randomUUID(), nome: item.nome, largura: 0, altura: 0, quantidade: 1 }])}>Adicionar peça</button></div>
+      {pecas.map((p) => {
+        const set = (x: Partial<Peca>) => mudar(trocar(pecas, p.id, x));
+        const barras = p.largura > 0 ? vaos.map((v) => `${barrasNoVao(p.largura, v.consumo)} barras em pé de ${v.nome}`) : [];
+        return (
+          <div key={p.id}>
+            <div className="peca">
+              <Campo rotulo="Peça"><input value={p.nome} placeholder="Portão da garagem" onChange={(e) => set({ nome: e.target.value })} /></Campo>
+              <Campo rotulo="Largura"><Numero valor={p.largura} mudar={(v) => set({ largura: v ?? 0 })} sufixo="m" /></Campo>
+              <Campo rotulo="Altura"><Numero valor={p.altura} mudar={(v) => set({ altura: v ?? 0 })} sufixo="m" /></Campo>
+              <Campo rotulo="Quantas"><Numero inteiro valor={p.quantidade} mudar={(v) => set({ quantidade: v ?? 0 })} /></Campo>
+              <button className="link perigo" onClick={() => mudar(pecas.filter((x) => x.id !== p.id))}>Tirar</button>
+            </div>
+            {barras.length > 0 && <span className="fraco">{barras.join(", ")}</span>}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
@@ -270,6 +307,7 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
   etapa: Etapa; r: Resultado["etapas"][number]; n: number; total: number; cadastros: Cadastros;
   mudar: (p: Partial<Etapa>) => void; mover: (para: number) => void; excluir: () => void;
 }) {
+  const insumos = r.insumos.filter((i) => i.necessario > 0 || e.ajusteInsumos[i.insumoId] !== undefined);
   const item = (id: string, p: Partial<Item>) => mudar({ itens: trocar(e.itens, id, p) });
   return (
     <section className="painel etapa">
@@ -290,7 +328,8 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
               <td><b>{i.nome}</b>{!i.conferido && <><br /><span className="etiqueta laranja">números de exemplo</span></>}<div className="fraco">{numero(i.rendimento)} {i.unidade} por dia</div></td>
               <td>
                 <select aria-label="Medida usada" value={i.base} onChange={(x) => item(i.id, { base: x.target.value as Base, ajusteQuantidade: null })}>{Object.entries(BASES).map(([b, t]) => <option key={b} value={b}>{t}</option>)}</select>
-                {i.base !== "digitada" && <span className="sufixo" style={{ marginTop: 4 }}><span>vezes</span><Numero valor={i.fator} mudar={(v) => item(i.id, { fator: v ?? 0 })} rotulo="Multiplicar a medida por" /></span>}
+                {i.base === "pecas" && <span className="fraco">Peças lançadas em Medidas: {(i.pecas ?? []).reduce((s, p) => s + p.quantidade, 0)}</span>}
+                {i.base !== "digitada" && i.base !== "pecas" && <span className="sufixo" style={{ marginTop: 4 }}><span>vezes</span><Numero valor={i.fator} mudar={(v) => item(i.id, { fator: v ?? 0 })} rotulo="Multiplicar a medida por" /></span>}
               </td>
               <td>{i.base === "digitada"
                 ? <Numero valor={i.quantidadeDigitada} mudar={(v) => item(i.id, { quantidadeDigitada: v ?? 0, ajusteQuantidade: null })} sufixo={i.unidade} rotulo={`Quantidade de ${i.nome}`} />
@@ -314,10 +353,10 @@ function EtapaEditor({ etapa: e, r, n, total, cadastros, mudar, mover, excluir }
         <div>{n > 0 && <Marcar valor={e.paralela} mudar={(v) => mudar({ paralela: v })}>Junto com a etapa anterior</Marcar>}<span className="fraco">{pessoas(r.pessoas)} na obra</span></div>
         <Campo rotulo="Valor da etapa"><Ajuste dinheiro calculado={r.valorCalculado} ajuste={e.ajusteValor} mudar={(v) => mudar({ ajusteValor: v })} rotulo="Valor da etapa" /></Campo>
       </div>
-      {r.insumos.length > 0 && (
-        <details style={{ marginTop: ".9rem" }}><summary>Insumos desta etapa ({r.insumos.length})</summary>
-          <div className="rolar"><table><thead><tr><th>Insumo</th><th className="num">Precisa, com perda</th><th>Comprar</th><th className="num">Total</th></tr></thead>
-            <tbody>{r.insumos.map((i) => (
+      {insumos.length > 0 && (
+        <details style={{ marginTop: ".9rem" }}><summary>Insumos desta etapa ({insumos.length})</summary>
+          <div className="rolar"><table><thead><tr><th>Insumo</th><th className="num">Precisa</th><th>Comprar</th><th className="num">Total</th></tr></thead>
+            <tbody>{insumos.map((i) => (
               <tr key={i.insumoId}><td>{i.nome}</td><td className="num">{numero(i.necessario)} {i.unidade}</td>
                 <td style={{ width: "14rem" }}><Ajuste inteiro calculado={i.embalagensCalculadas} ajuste={e.ajusteInsumos[i.insumoId] ?? null} rotulo={`Embalagens de ${i.nome}`} sufixo={`× ${/\d/.test(i.embalagemNome) ? i.embalagemNome : `${numero(i.embalagemQtd)} ${i.unidade}`}`}
                   mudar={(v) => { const { [i.insumoId]: _, ...resto } = e.ajusteInsumos; mudar({ ajusteInsumos: v === null ? resto : { ...resto, [i.insumoId]: v } }); }} /></td>

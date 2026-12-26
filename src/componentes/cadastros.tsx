@@ -4,6 +4,7 @@ import { excluir, excluirCliente, salvarFuncao, salvarInsumo, salvarModelo, salv
 import type { Resposta } from "@/lib/acao";
 import type { Base } from "@/lib/calculo";
 import type { Cliente, EtapaModelo, Funcao, Insumo, Modelo, Servico } from "@/lib/consultas";
+import { ehCorte, type Por } from "@/lib/corte";
 import { documento, numero, reais, telefone } from "@/lib/formato";
 import { Campo, Janela, Marcar, Numero, usarAcao } from "./base";
 import { BASES } from "./editor";
@@ -84,13 +85,19 @@ function FormInsumo({ i, fechar }: { i?: Insumo; fechar: () => void }) {
       <Campo rotulo="Preço da embalagem (R$)" dica="Opcional"><Numero dinheiro vazio valor={d.preco} mudar={(v) => setD({ ...d, preco: v })} /></Campo></div></Formulario>;
 }
 
+const COMO: Record<Por, string> = {
+  quantidade: "por unidade do serviço", peca: "por peça", contorno: "quadro em volta da peça", largura: "na largura da peça",
+  vertical: "barras em pé, a cada", horizontal: "barras deitadas, a cada",
+};
+const sufixoDe = (por: Por, unidade = "") => (por === "vertical" || por === "horizontal" ? "cm" : ehCorte(por) ? "vez(es)" : unidade);
+
 type C = { funcoes: Funcao[]; insumos: Insumo[]; servicos: Servico[] };
 export function Servicos(c: C) {
   const nome = (xs: { id: number; nome: string }[], id: number) => xs.find((x) => x.id === id)?.nome;
   return <Lista linhas={c.servicos} tipo="servico" novo="Cadastrar serviço" colunas={["Serviço", "Rendimento por dia", "Equipe", "Insumos por unidade"]}
     ajuda="Estes números fazem a conta do orçamento. Os marcados como exemplo precisam ser conferidos: abra, ajuste e salve."
     celulas={(s) => [<span key="n"><b>{s.nome}</b>{!s.conferido && <><br /><Exemplo /></>}</span>, `${numero(s.rendimento)} ${s.unidade}`, s.equipe.map((e) => `${e.pessoas} ${nome(c.funcoes, e.id)}`).join(", ") || "–",
-      s.insumos.map((i) => `${nome(c.insumos, i.id)} ${numero(i.consumo, 4)}`).join(", ") || "–"]}
+      s.insumos.map((i) => `${nome(c.insumos, i.id)} ${i.por === "quantidade" ? numero(i.consumo, 4) : `(${COMO[i.por]}${i.por === "vertical" || i.por === "horizontal" ? ` ${numero(i.consumo)} cm` : ` × ${numero(i.consumo)}`})`}`).join(", ") || "–"]}
     form={(s, fechar) => <FormServico s={s} c={c} fechar={fechar} />} />;
 }
 function FormServico({ s, c, fechar }: { s?: Servico; c: C; fechar: () => void }) {
@@ -105,11 +112,12 @@ function FormServico({ s, c, fechar }: { s?: Servico; c: C; fechar: () => void }
       <div style={{ width: "10rem" }}><Numero inteiro valor={e.pessoas} rotulo="Pessoas" sufixo="pessoas" mudar={(v) => setD({ ...d, equipe: d.equipe.map((y, k) => (k === i ? { ...y, pessoas: v ?? 0 } : y)) })} /></div>
       <button type="button" className="link perigo" onClick={() => setD({ ...d, equipe: d.equipe.filter((_, k) => k !== i) })}>Tirar</button></div>)}
     {livre(c.funcoes, d.equipe).length > 0 && <div><button type="button" className="botao mini" onClick={() => setD({ ...d, equipe: [...d.equipe, { id: livre(c.funcoes, d.equipe)[0].id, pessoas: 1 }] })}>Adicionar função</button></div>}
-    <h3>Insumos por {d.unidade || "unidade"}</h3>
+    <h3>Insumos</h3><p className="fraco">O que não é “por unidade do serviço” usa as medidas de cada peça de serralheria. As barras são contadas pelo encaixe dos cortes, sem somar perda.</p>
     {d.insumos.map((e, i) => <div className="linha" key={e.id}><div style={{ flex: 1 }}><select aria-label="Insumo" value={e.id} onChange={(x) => setD({ ...d, insumos: d.insumos.map((y, k) => (k === i ? { ...y, id: Number(x.target.value) } : y)) })}>{livre(c.insumos, d.insumos, e.id).map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></div>
-      <div style={{ width: "10rem" }}><Numero valor={e.consumo} rotulo="Consumo" sufixo={c.insumos.find((x) => x.id === e.id)?.unidade} mudar={(v) => setD({ ...d, insumos: d.insumos.map((y, k) => (k === i ? { ...y, consumo: v ?? 0 } : y)) })} /></div>
+      <div style={{ width: "14rem" }}><select aria-label="Como conta" value={e.por} onChange={(x) => setD({ ...d, insumos: d.insumos.map((y, k) => (k === i ? { ...y, por: x.target.value as Por } : y)) })}>{Object.entries(COMO).map(([k, t]) => <option key={k} value={k}>{k === "quantidade" ? `por ${d.unidade || "unidade"}` : t}</option>)}</select></div>
+      <div style={{ width: "9rem" }}><Numero valor={e.consumo} rotulo="Consumo" sufixo={sufixoDe(e.por, c.insumos.find((x) => x.id === e.id)?.unidade)} mudar={(v) => setD({ ...d, insumos: d.insumos.map((y, k) => (k === i ? { ...y, consumo: v ?? 0 } : y)) })} /></div>
       <button type="button" className="link perigo" onClick={() => setD({ ...d, insumos: d.insumos.filter((_, k) => k !== i) })}>Tirar</button></div>)}
-    {livre(c.insumos, d.insumos).length > 0 && <div><button type="button" className="botao mini" onClick={() => setD({ ...d, insumos: [...d.insumos, { id: livre(c.insumos, d.insumos)[0].id, consumo: 0 }] })}>Adicionar insumo</button></div>}
+    {livre(c.insumos, d.insumos).length > 0 && <div><button type="button" className="botao mini" onClick={() => setD({ ...d, insumos: [...d.insumos, { id: livre(c.insumos, d.insumos)[0].id, consumo: 0, por: "quantidade" }] })}>Adicionar insumo</button></div>}
   </Formulario>;
 }
 

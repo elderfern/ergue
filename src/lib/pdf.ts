@@ -2,17 +2,18 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import puppeteer, { type Browser } from "puppeteer-core";
-import { calcular, temTrabalho, type Resultado } from "./calculo.ts";
+import { calcular, temTrabalho, type Item, type Resultado } from "./calculo.ts";
 import { calendario, lerEmpresa, lerObra, lerOrcamento, type Cliente, type Empresa, type Obra, type Orcamento } from "./consultas.ts";
+import { planejar } from "./corte.ts";
 import { diferenca, hoje } from "./cronograma.ts";
 import { q } from "./db.ts";
 import { ErroUso } from "./erro.ts";
 import { data, dias, documento, numero, pessoas, reais, telefone } from "./formato.ts";
 
-export type Tipo = "orcamento" | "insumos" | "contrato" | "cronograma" | "aditivo" | "fotos";
+export type Tipo = "orcamento" | "insumos" | "contrato" | "cronograma" | "aditivo" | "fotos" | "corte";
 export const TITULOS: Record<Tipo, string> = {
   orcamento: "Orçamento", insumos: "Lista de insumos", contrato: "Contrato", cronograma: "Cronograma",
-  aditivo: "Termo aditivo", fotos: "Fotos da etapa",
+  aditivo: "Termo aditivo", fotos: "Fotos da etapa", corte: "Lista de corte",
 };
 
 const esc = (t: unknown) =>
@@ -106,10 +107,15 @@ const partes = ({ cliente, obra }: Ctx) => `<div class="dados">
 
 const ativas = (r: Resultado) => r.etapas.filter(temTrabalho);
 
+const metros = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const pecasDe = (i: Item) =>
+  i.base !== "pecas" ? "" : (i.pecas ?? []).filter((p) => p.quantidade > 0 && p.largura > 0).map((p) =>
+    `<br><span class="fraco">${p.quantidade} × ${esc(p.nome || i.nome)}, ${metros(p.largura)}${p.altura ? ` × ${metros(p.altura)}` : ""} m</span>`).join("");
+
 function escopo({ orcamento, r }: Ctx) {
   return `<table><thead><tr><th>Etapa</th><th>Serviços</th><th class="n">Prazo</th></tr></thead>${ativas(r).map((e) => {
     const itens = orcamento.dados.etapas.find((x) => x.id === e.id)!.itens;
-    const servicos = itens.flatMap((i, n) => (e.itens[n].quantidade > 0 ? [`${esc(i.nome)}: ${numero(e.itens[n].quantidade)} ${esc(i.unidade)}`] : []));
+    const servicos = itens.flatMap((i, n) => (e.itens[n].quantidade > 0 ? [`${esc(i.nome)}: ${numero(e.itens[n].quantidade)} ${esc(i.unidade)}${pecasDe(i)}`] : []));
     return `<tr><td>${esc(e.nome)}</td><td>${servicos.join("<br>")}</td><td class="n">${dias(e.dias)}${e.espera ? `<br><span class="fraco">+ ${dias(e.espera)} de espera</span>` : ""}</td></tr>`;
   }).join("")}</table>`;
 }
@@ -130,7 +136,7 @@ function htmlOrcamento(c: Ctx) {
     <table><thead><tr><th>Etapa</th><th>Serviços</th><th class="n">Prazo</th><th class="n">Valor</th><th class="n">Parcela</th></tr></thead>
     ${ativas(r).map((e) => {
       const itens = o.dados.etapas.find((x) => x.id === e.id)!.itens;
-      return `<tr><td><b>${esc(e.nome)}</b></td><td>${itens.flatMap((i, n) => (e.itens[n].quantidade > 0 ? [`${esc(i.nome)}, ${numero(e.itens[n].quantidade)} ${esc(i.unidade)}`] : [])).join("<br>")}</td>
+      return `<tr><td><b>${esc(e.nome)}</b></td><td>${itens.flatMap((i, n) => (e.itens[n].quantidade > 0 ? [`${esc(i.nome)}, ${numero(e.itens[n].quantidade)} ${esc(i.unidade)}${pecasDe(i)}`] : [])).join("<br>")}</td>
         <td class="n">${dias(e.dias)}${e.espera ? `<br><span class="fraco">+ ${e.espera} de espera</span>` : ""}</td><td class="n">${reais(e.valor)}</td><td class="n">${reais(e.parcela)}</td></tr>`;
     }).join("")}</table>
     <div class="valor"><span>Valor total da mão de obra<br>Prazo: ${prazo(r)}</span><strong>${reais(r.valor)}</strong></div>
@@ -150,6 +156,32 @@ function htmlInsumos(c: Ctx) {
       const itens = e.insumos.filter((i) => i.embalagens > 0);
       return itens.length ? `<h3>${esc(e.nome)}</h3><table>${cab}</tr></thead>${itens.map((i) => linha(i) + "</tr>").join("")}</table>` : "";
     }).join("")}`;
+}
+
+/** Para o serralheiro: o que cortar e como encaixar em cada barra. */
+function htmlCorte(c: Ctx) {
+  let tem = false;
+  const blocos = ativas(c.r).map((e) => {
+    const itens = e.insumos.filter((i) => i.cortes.length);
+    if (!itens.length) return "";
+    return `<h2>${esc(e.nome)}</h2>${itens.map((i) => {
+      tem = true;
+      const plano = planejar(i.cortes, i.embalagemQtd);
+      const n = plano.reduce((s, b) => s + b.quantidade, 0);
+      return `<h3>${esc(i.nome)}: ${n} ${n === 1 ? "barra" : "barras"} de ${numero(i.embalagemQtd)} m</h3>
+        <table><thead><tr><th>Peça</th><th>Onde vai</th><th class="n">Cortes</th><th class="n">Comprimento</th></tr></thead>
+        ${i.cortes.map((k) => `<tr><td>${esc(k.peca)}</td><td>${k.onde}</td><td class="n">${k.quantidade}</td><td class="n">${metros(k.comprimento)} m</td></tr>`).join("")}</table>
+        <table><thead><tr><th class="n" style="width:16mm">Barras</th><th>Cortar assim (m)</th><th class="n">Sobra de cada</th></tr></thead>
+        ${plano.map((b) => `<tr><td class="n">${b.quantidade} ×</td><td>${agrupar(b.cortes)}</td><td class="n">${metros(b.sobra)} m</td></tr>`).join("")}</table>`;
+    }).join("")}`;
+  }).join("");
+  if (!tem) throw new ErroUso("Este orçamento não tem peças de serralheria com corte de barra.");
+  return `<h1>Lista de corte</h1>${partes(c)}<p>Orçamento nº ${numeroDe(c.orcamento)}. Os comprimentos são a medida cheia da peça: desconte a espessura do quadro nas barras de dentro. A conta já tira 3 mm por corte, e o último pedaço da barra pode ficar até 3 mm menor. Corte maior que a barra aparece dividido, para emendar. <b>Confira as medidas no local antes de cortar.</b></p>${blocos}`;
+}
+function agrupar(cortes: number[]) {
+  const g = new Map<number, number>();
+  for (const x of cortes) g.set(x, (g.get(x) ?? 0) + 1);
+  return [...g].map(([x, n]) => `${n > 1 ? `${n} × ` : ""}${metros(x)}`).join(" + ");
 }
 
 const assinaturas = (c: Ctx) => `<p style="margin-top:8mm">Data: ____ / ____ / ________</p><div class="assinaturas">
@@ -235,6 +267,7 @@ export async function gerarPdf(orcamentoId: number, tipo: Tipo, op: { etapaId?: 
   const corpo =
     tipo === "orcamento" ? htmlOrcamento(c)
     : tipo === "insumos" ? htmlInsumos(c)
+    : tipo === "corte" ? htmlCorte(c)
     : tipo === "contrato" ? await htmlContrato(c)
     : tipo === "aditivo" ? htmlAditivo(c)
     : tipo === "cronograma" ? await htmlCronograma(c)

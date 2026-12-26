@@ -15,14 +15,14 @@ export function copiarServico(s: Servico, c: Cadastros) {
       const i = insumo(x.id);
       return {
         insumoId: i.id, nome: i.nome, unidade: i.unidade, embalagemNome: i.embalagem_nome, embalagemQtd: i.embalagem_qtd,
-        perda: i.perda, preco: i.preco, consumo: x.consumo,
+        perda: i.perda, preco: i.preco, consumo: x.consumo, por: x.por,
       };
     }),
   };
 }
 
-export const novoItem = (s: Servico, c: Cadastros, base: Base = "digitada", fator = 1): Item => ({
-  id: crypto.randomUUID(), ...copiarServico(s, c), base, fator, quantidadeDigitada: 0,
+export const novoItem = (s: Servico, c: Cadastros, base: Base = s.insumos.some((i) => i.por !== "quantidade") ? "pecas" : "digitada", fator = 1): Item => ({
+  id: crypto.randomUUID(), ...copiarServico(s, c), base, fator, quantidadeDigitada: 0, pecas: [],
   ajusteQuantidade: null, ajusteDias: null, ajusteValor: null,
 });
 

@@ -12,11 +12,11 @@ import { Status } from "./status";
 
 type Doc = Parameters<typeof enviarDocumento>[1];
 
-export function LinhaDocumento({ id, tipo, nome, rodar, ocupado }: { id: number; tipo: Doc; nome: string; rodar: ReturnType<typeof usarAcao>["rodar"]; ocupado: boolean }) {
+export function LinhaDocumento({ id, tipo, nome, rodar, ocupado, interno }: { id: number; tipo: Doc; nome: string; rodar: ReturnType<typeof usarAcao>["rodar"]; ocupado: boolean; interno?: boolean }) {
   return (
     <tr><td>{nome}</td><td className="acoes">
       <a className="botao mini" href={`/api/pdf/${id}/${tipo}`} target="_blank">Ver PDF</a>
-      <button className="botao mini" disabled={ocupado} onClick={() => abrirWhatsapp(rodar, () => enviarDocumento(id, tipo))}>Enviar por WhatsApp</button>
+      {!interno && <button className="botao mini" disabled={ocupado} onClick={() => abrirWhatsapp(rodar, () => enviarDocumento(id, tipo))}>Enviar por WhatsApp</button>}
     </td></tr>
   );
 }
@@ -61,6 +61,7 @@ export function OrcamentoFechado({ orcamento: o, obra, cliente, versoes, cliente
         <section className="painel"><h2>Documentos</h2><table><tbody>
           <LinhaDocumento id={o.id} tipo="orcamento" nome="Orçamento" rodar={rodar} ocupado={ocupado} />
           {r.insumos.length > 0 && <LinhaDocumento id={o.id} tipo="insumos" nome="Lista de insumos" rodar={rodar} ocupado={ocupado} />}
+          {r.etapas.some((e) => e.insumos.some((i) => i.cortes.length)) && <LinhaDocumento interno id={o.id} tipo="corte" nome="Lista de corte (serralheiro)" rodar={rodar} ocupado={ocupado} />}
         </tbody></table></section>
       </div>
       {irmas.length > 1 && <section className="painel"><h2>Versões</h2><table><tbody>{irmas.map((v) => (

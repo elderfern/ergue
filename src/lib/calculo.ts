@@ -1,5 +1,6 @@
 // Regras de cálculo do orçamento. Sem banco e sem tela: entra medida, sai número.
 // Dinheiro é sempre inteiro, em centavos.
+import { contarBarras, cortar, ehCorte, medirPecas, type Corte, type Peca, type Por } from "./corte.ts";
 
 export type Abertura = {
   tipo: "porta" | "janela";
@@ -25,7 +26,7 @@ export type Totais = { piso: number; parede: number; revestimento: number; perim
 
 export type Medidas = { modo: "ambientes" | "area"; ambientes: Ambiente[]; direta: Totais };
 
-export type Base = keyof Totais | "digitada";
+export type Base = keyof Totais | "digitada" | "pecas";
 
 export type InsumoCopia = {
   insumoId: number;
@@ -37,6 +38,8 @@ export type InsumoCopia = {
   perda: number;
   preco: number | null;
   consumo: number;
+  /** Ausente em orçamentos antigos: vale "quantidade". */
+  por?: Por;
 };
 
 export type EquipeCopia = { funcaoId: number; nome: string; pessoas: number; diaria: number };
@@ -53,6 +56,8 @@ export type Item = {
   base: Base;
   fator: number;
   quantidadeDigitada: number;
+  /** Peças de serralheria, quando a base é "pecas". */
+  pecas?: Peca[];
   ajusteQuantidade: number | null;
   ajusteDias: number | null;
   ajusteValor: number | null;
@@ -94,6 +99,7 @@ export type InsumoCalculado = {
   embalagens: number;
   quantidade: number;
   custo: number | null;
+  cortes: Corte[];
 };
 
 export type EtapaCalculada = {
@@ -154,7 +160,9 @@ export function medir(m: Medidas): Totais {
 
 export function calcularItem(item: Item, totais: Totais): ItemCalculado {
   const quantidadeCalculada = limpo(
-    item.base === "digitada" ? item.quantidadeDigitada : totais[item.base] * item.fator,
+    item.base === "digitada" ? item.quantidadeDigitada
+    : item.base === "pecas" ? medirPecas(item.pecas ?? [], item.unidade)
+    : totais[item.base] * item.fator,
   );
   const quantidade = item.ajusteQuantidade ?? quantidadeCalculada;
   const diasCalculados = item.rendimento > 0 ? paraCima(quantidade / item.rendimento) : 0;
@@ -178,17 +186,21 @@ function calcularEtapa(etapa: Etapa, totais: Totais, margem: number): EtapaCalcu
 
   // O mesmo insumo em dois serviços da etapa é somado antes de arredondar,
   // para não mandar o cliente comprar um saco a mais por serviço.
-  const soma = new Map<number, { copia: InsumoCopia; necessario: number }>();
+  const soma = new Map<number, { copia: InsumoCopia; solto: number; cortes: Corte[] }>();
   etapa.itens.forEach((item, n) => {
     for (const c of item.insumos) {
-      const q = itens[n].quantidade * c.consumo * (1 + c.perda / 100);
-      const atual = soma.get(c.insumoId);
-      if (atual) atual.necessario += q;
-      else soma.set(c.insumoId, { copia: c, necessario: q });
+      let s = soma.get(c.insumoId);
+      if (!s) soma.set(c.insumoId, (s = { copia: c, solto: 0, cortes: [] }));
+      const pecas = item.base === "pecas" ? (item.pecas ?? []) : [];
+      if (ehCorte(c.por)) s.cortes.push(...pecas.flatMap((p) => cortar(p, c.por!, c.consumo)));
+      else if (c.por === "peca") s.solto += pecas.reduce((t, p) => t + p.quantidade, 0) * c.consumo;
+      else s.solto += itens[n].quantidade * c.consumo * (1 + c.perda / 100);
     }
   });
-  const insumos: InsumoCalculado[] = [...soma.values()].map(({ copia, necessario }) => {
-    const embalagensCalculadas = paraCima(necessario / copia.embalagemQtd);
+  const insumos: InsumoCalculado[] = [...soma.values()].map(({ copia, solto, cortes }) => {
+    // Barra cortada é contada pelo encaixe dos cortes, não por uma perda estimada.
+    const necessario = solto + cortes.reduce((t, c) => t + c.comprimento * c.quantidade, 0);
+    const embalagensCalculadas = paraCima(solto / copia.embalagemQtd) + contarBarras(cortes, copia.embalagemQtd);
     const embalagens = etapa.ajusteInsumos[copia.insumoId] ?? embalagensCalculadas;
     return {
       insumoId: copia.insumoId,
@@ -201,6 +213,7 @@ function calcularEtapa(etapa: Etapa, totais: Totais, margem: number): EtapaCalcu
       embalagens,
       quantidade: limpo(embalagens * copia.embalagemQtd),
       custo: copia.preco === null ? null : Math.round(embalagens * copia.preco),
+      cortes,
     };
   });
 

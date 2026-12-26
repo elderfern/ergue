@@ -40,6 +40,10 @@ npm install && npm run migrar && npm run dev
 4. **Contrato:** um advogado revisa o modelo, que se edita em Empresa.
 5. **Backup:** rode `scripts/testar-backup.sh` no servidor.
 
+## Serralheria
+
+Portões, portas, grades, guarda-corpo e corrimão são lançados por peça (largura, altura, quantas), no passo Medidas. Em cada serviço, o cadastro diz como contar o insumo: quadro em volta, barras a cada tantos centímetros, por peça ou por m². As barras saem do encaixe real dos cortes (`src/lib/corte.ts`), e o PDF "Lista de corte" vai para o serralheiro. Estrutura e cobertura metálica são por m²: o dimensionamento da estrutura é do responsável técnico.
+
 ## Como o código se divide
 
 - `src/lib/calculo.ts` e `cronograma.ts`: as contas, sem tela nem banco. Testes em `testes/` (`npm test`).
